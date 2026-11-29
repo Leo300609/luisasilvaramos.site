@@ -53,6 +53,7 @@ export function SiteHeader() {
     'lsr-header',
     scrolled || menuOpen ? 'is-solid' : '',
     scrolled ? 'is-scrolled' : '',
+    menuOpen ? 'is-open' : '',
   ].join(' ')
 
   return (

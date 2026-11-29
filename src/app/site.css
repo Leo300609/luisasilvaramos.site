@@ -233,6 +233,30 @@
 .lsr-header.is-solid {
   background: rgb(251 246 238 / 0.9);
 }
+/* The open menu covers the page: keep it opaque so the hero never shows through. */
+.lsr-header.is-open {
+  background: var(--color-cream);
+}
+/* Small phones (iPhone SE): keep the name clear of the menu button. */
+@media (max-width: 23.75rem) {
+  .lsr-brand {
+    gap: 8px;
+  }
+  .lsr-brand img {
+    width: 58px;
+  }
+  .lsr-brand-name {
+    white-space: nowrap;
+  }
+  .lsr-brand-name > span:first-child {
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+  .lsr-brand-name > span:last-child {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+  }
+}
 .lsr-header.is-scrolled {
   border-bottom-color: rgb(201 151 43 / 0.25);
   box-shadow: 0 10px 30px -24px rgb(43 29 20 / 0.45);
@@ -266,7 +290,6 @@
 }
 .lsr-brand-name {
   display: flex;
-  white-space: nowrap;
   flex-direction: column;
   line-height: 1.15;
 }
@@ -408,6 +431,9 @@
   border-radius: 12px;
 }
 @media (min-width: 80rem) {
+  .lsr-brand-name {
+    white-space: nowrap;
+  }
   .lsr-nav-desktop,
   .lsr-header-cta,
   .lsr-header-mine {
