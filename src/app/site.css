@@ -1,7 +1,7 @@
 /*
  * Public site styles, ported from the Claude Design artboard "Main" (desktop 1440,
  * tablet 768, mobile 390) and its interaction stylesheet. Mobile first:
- *   mobile < 720px · tablet 720–1099px · desktop ≥ 1100px
+ *   mobile < 720px · tablet 720–1099px · desktop ≥ 1100px (header menu ≥ 1280px)
  * Colors come from the theme tokens in globals.css.
  */
 
@@ -266,6 +266,7 @@
 }
 .lsr-brand-name {
   display: flex;
+  white-space: nowrap;
   flex-direction: column;
   line-height: 1.15;
 }
@@ -285,7 +286,7 @@
 .lsr-nav-desktop {
   display: none;
   align-items: center;
-  gap: 40px;
+  gap: clamp(18px, 2.2vw, 32px);
 }
 .lsr-nav-link {
   position: relative;
@@ -311,6 +312,22 @@
 }
 .lsr-header-cta {
   display: none;
+}
+.lsr-header-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 32px);
+}
+@media (max-width: 89.99rem) {
+  .lsr-nav-desktop .lsr-nav-link,
+  .lsr-header-mine {
+    letter-spacing: 0.16em;
+  }
+}
+.lsr-header-mine {
+  display: none;
+  color: var(--color-gold-text);
+  white-space: nowrap;
 }
 .lsr-header-cta.lsr-btn-ghost {
   min-height: 44px;
@@ -390,9 +407,10 @@
   min-height: 52px;
   border-radius: 12px;
 }
-@media (min-width: 68.75rem) {
+@media (min-width: 80rem) {
   .lsr-nav-desktop,
-  .lsr-header-cta {
+  .lsr-header-cta,
+  .lsr-header-mine {
     display: flex;
   }
   .lsr-burger,

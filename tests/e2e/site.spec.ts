@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 1100
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 1280
 
 test.describe('Site público', () => {
   test('mostra todas as seções do design, na ordem', async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe('Site público', () => {
   })
 
   test('menu mobile abre, navega e fecha com Esc', async ({ page }) => {
-    test.skip(!isMobile(page), 'menu só existe abaixo de 1100px')
+    test.skip(!isMobile(page), 'menu só existe abaixo de 1280px')
     await page.goto('/')
     const burger = page.getByRole('button', { name: 'Abrir menu' })
     await burger.click()

@@ -115,7 +115,9 @@ export default async function BookingDetailPage({
           <div>
             <h2
               id="dt-name"
-              className={`adm-detail-name${b.status === 'cancelado' ? 'is-cancelled' : ''}`}
+              className={
+                b.status === 'cancelado' ? 'adm-detail-name is-cancelled' : 'adm-detail-name'
+              }
             >
               {b.customerName}
             </h2>
