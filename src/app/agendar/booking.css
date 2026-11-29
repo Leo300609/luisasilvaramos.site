@@ -1154,3 +1154,77 @@ html:has(.app-bar) {
   font-size: 15px;
   line-height: 1.55;
 }
+
+/* Personal "Minha agenda" link (works without the e-mail). */
+.app-personal-link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.app-personal-link.is-highlight {
+  border-color: var(--color-gold-burnt);
+  box-shadow: 0 0 0 4px rgb(242 183 5 / 0.18);
+}
+.app-personal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+}
+.app-personal-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-brown);
+}
+.app-personal-link .app-field {
+  font-size: 14px;
+  min-height: 48px;
+}
+.app-personal-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 45rem) {
+  .app-personal-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.app-header .app-mine {
+  margin-left: auto;
+  padding: 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-gold-text);
+  text-decoration: none;
+}
+.app-header .app-mine:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.app-header .app-brand {
+  min-width: 0;
+}
+/* Phones: the monogram alone (the brand name stays for screen readers). */
+@media (max-width: 44.99rem) {
+  .app-brand > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+.app-brand img {
+  flex-shrink: 0;
+}
+@media (max-width: 44.99rem) {
+  .app-header .app-back {
+    display: none;
+  }
+}

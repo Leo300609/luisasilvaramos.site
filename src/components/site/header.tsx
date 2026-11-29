@@ -103,6 +103,9 @@ export function SiteHeader() {
               {item.label}
             </a>
           ))}
+          <Link href="/agendar/minha-agenda" onClick={close}>
+            Meu agendamento
+          </Link>
           <Link href="/agendar" className="lsr-btn lsr-btn-gold" onClick={close}>
             Agendar horário
           </Link>

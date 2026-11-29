@@ -14,7 +14,10 @@ import {
 test.skip(process.env.BOOKING_E2E !== '1', 'set BOOKING_E2E=1 with a database to run')
 test.describe.configure({ mode: 'serial' })
 
-test('agendamento completo: 5 passos → Minha agenda → .ics → cancelar', async ({ page }) => {
+test('agendamento completo: 5 passos → Minha agenda → .ics → cancelar', async ({
+  page,
+  browser,
+}) => {
   await chooseServiceAndPlace(page)
   const time = await chooseFirstSlot(page, 4)
   const who = await fillData(page)
@@ -31,6 +34,16 @@ test('agendamento completo: 5 passos → Minha agenda → .ics → cancelar', as
   await expect(page.locator('.app-status')).toHaveText('Aguardando confirmação')
   await expect(page.getByText(/#LSR-\d{4}/)).toBeVisible()
   await expect(page.locator('.app-big-time')).toHaveText(time)
+
+  // The personal link is shown right away (no e-mail needed) and opens on another device.
+  await expect(
+    page.getByRole('heading', { name: 'Guarde o link do seu agendamento' }),
+  ).toBeVisible()
+  const personal = await page.getByLabel('Seu link pessoal').inputValue()
+  expect(personal).toMatch(/\/a\/[A-Za-z0-9_-]{43}$/)
+  const otherDevice = await (await browser.newContext()).newPage()
+  await otherDevice.goto(new URL(personal).pathname)
+  await expect(otherDevice.locator('.app-big-time')).toHaveText(time)
 
   const ics = await page.request.get('/api/agendamento/minha/ics')
   expect(ics.headers()['content-type']).toContain('text/calendar')

@@ -66,7 +66,7 @@ export default async function AgendarPage({
 
   return (
     <div className="app">
-      <AppHeader subtitle="Agendamento online" />
+      <AppHeader subtitle="Agendamento online" showMyBooking />
       <BookingFlow services={services} {...(servico ? { initialServiceSlug: servico } : {})} />
     </div>
   )

@@ -3,7 +3,14 @@ import Link from 'next/link'
 import { ChevronLeft } from '@/components/site/icons'
 import { LsrMonogram } from '@/components/site/monograms'
 
-export function AppHeader({ subtitle }: { subtitle: string }) {
+export function AppHeader({
+  subtitle,
+  showMyBooking = false,
+}: {
+  subtitle: string
+  /** Shows the "Meu agendamento" shortcut (booking flow only). */
+  showMyBooking?: boolean
+}) {
   return (
     <header className="app-header">
       <div className="app-wrap">
@@ -17,7 +24,12 @@ export function AppHeader({ subtitle }: { subtitle: string }) {
             </span>
           </span>
         </Link>
-        <Link href="/" className="app-btn app-btn-ghost hidden tablet:inline-flex">
+        {showMyBooking && (
+          <Link href="/agendar/minha-agenda" className="app-mine">
+            Minha agenda
+          </Link>
+        )}
+        <Link href="/" className="app-btn app-btn-ghost app-back">
           <ChevronLeft size={18} />
           Voltar ao site
         </Link>
