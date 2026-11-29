@@ -16,6 +16,8 @@ import {
 } from '@/lib/format'
 import type { ClientBookingView } from '@/server/booking/manage'
 
+import { PersonalLink } from './personal-link'
+
 type Slot = { time: string; fit: 'recommended' | 'ok' | 'tight' }
 
 const STATUS_LABEL: Record<ClientBookingView['status'], string> = {
@@ -46,10 +48,13 @@ export function MyBooking({
   booking,
   justCreated,
   googleCalendarUrl,
+  personalLink,
 }: {
   booking: ClientBookingView
   justCreated: boolean
   googleCalendarUrl: string
+  /** Absolute "/a/<token>" link from the visitor's own cookie; null if unknown. */
+  personalLink: string | null
 }) {
   const router = useRouter()
   const cancelRef = useRef<HTMLDialogElement>(null)
@@ -134,6 +139,8 @@ export function MyBooking({
           <p>{text}</p>
         </div>
       </section>
+
+      {personalLink && !cancelled && <PersonalLink url={personalLink} highlight={justCreated} />}
 
       {error && (
         <div className="app-notice is-error" role="alert">

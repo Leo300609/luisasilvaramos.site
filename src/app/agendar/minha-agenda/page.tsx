@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { connection } from 'next/server'
 
 import { AppHeader } from '@/components/booking/app-header'
@@ -8,6 +9,7 @@ import { StatusPage } from '@/components/status-page'
 import { env } from '@/env/server'
 import { getClientBooking } from '@/server/booking/manage'
 import { googleCalendarLink } from '@/server/booking/ics'
+import { BOOKING_COOKIE, isWellFormedToken } from '@/server/booking/tokens'
 import { getDb } from '@/server/db/client'
 import { bookingFromCookie } from '@/server/http/booking-cookie'
 import { bookingConfigured, getKeyRing } from '@/server/runtime'
@@ -60,10 +62,22 @@ export default async function MinhaAgendaPage({
     url: new URL('/agendar/minha-agenda', env.NEXT_PUBLIC_SITE_URL).toString(),
   })
 
+  // The visitor's own token (HttpOnly cookie) shown back to her so she can save the link.
+  const token = (await cookies()).get(BOOKING_COOKIE)?.value
+  const personalLink =
+    token && isWellFormedToken(token)
+      ? new URL(`/a/${token}`, env.NEXT_PUBLIC_SITE_URL).toString()
+      : null
+
   return (
     <div className="app">
       <AppHeader subtitle="Minha agenda" />
-      <MyBooking booking={booking} justCreated={params.novo === '1'} googleCalendarUrl={calendar} />
+      <MyBooking
+        booking={booking}
+        justCreated={params.novo === '1'}
+        googleCalendarUrl={calendar}
+        personalLink={personalLink}
+      />
       <footer className="app-footer">
         © {now.getFullYear()} Luísa Silva Ramos · Maquiadora Profissional
       </footer>

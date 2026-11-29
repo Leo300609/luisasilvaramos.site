@@ -10,6 +10,7 @@ const NAV = [
   { href: '/#portfolio', label: 'Portfólio' },
   { href: '/#depoimentos', label: 'Depoimentos' },
   { href: '/#contato', label: 'Contato' },
+  { href: '/agendar/minha-agenda', label: 'Meu agendamento' },
 ] as const
 
 export function SiteFooter() {

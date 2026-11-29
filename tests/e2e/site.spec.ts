@@ -234,3 +234,15 @@ test.describe('Política de privacidade', () => {
     expect(results.violations).toEqual([])
   })
 })
+
+test('"Meu agendamento" está no rodapé e na página de agendar', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Meu agendamento' }).click()
+  await expect(page).toHaveURL(/\/agendar\/minha-agenda$/)
+  // With the booking flow on (database configured), its header has the shortcut too.
+  if (process.env.BOOKING_E2E === '1') {
+    await page.goto('/agendar')
+    await page.getByRole('banner').getByRole('link', { name: 'Minha agenda' }).click()
+    await expect(page).toHaveURL(/\/agendar\/minha-agenda$/)
+  }
+})
