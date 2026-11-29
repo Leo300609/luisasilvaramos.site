@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/booking/app-header'
 import { BookingFlow } from '@/components/booking/booking-flow'
 import { StatusPage } from '@/components/status-page'
 import { DEFAULT_WHATSAPP_MESSAGE, whatsappLink } from '@/lib/contact'
+import { readOccasions, readOptions } from '@/lib/service-catalog'
 import { getDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
 import { bookingConfigured } from '@/server/runtime'
@@ -57,6 +58,10 @@ export default async function AgendarPage({
         description: schema.services.description,
         durationMin: schema.services.durationMin,
         priceCents: schema.services.priceCents,
+        includes: schema.services.includes,
+        trialOptional: schema.services.trialOptional,
+        occasions: schema.services.occasions,
+        options: schema.services.options,
       })
       .from(schema.services)
       .where(eq(schema.services.active, true))
@@ -67,7 +72,14 @@ export default async function AgendarPage({
   return (
     <div className="app">
       <AppHeader subtitle="Agendamento online" showMyBooking />
-      <BookingFlow services={services} {...(servico ? { initialServiceSlug: servico } : {})} />
+      <BookingFlow
+        services={services.map((s) => ({
+          ...s,
+          occasions: readOccasions(s.occasions),
+          options: readOptions(s.options),
+        }))}
+        {...(servico ? { initialServiceSlug: servico } : {})}
+      />
     </div>
   )
 }

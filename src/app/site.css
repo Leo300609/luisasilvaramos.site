@@ -845,8 +845,20 @@
 }
 @media (min-width: 68.75rem) {
   .lsr-cards {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+.lsr-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: disc;
+  color: var(--color-brown);
+}
+.lsr-card-list li::marker {
+  color: var(--color-gold-burnt);
 }
 .lsr-card {
   position: relative;

@@ -2,6 +2,7 @@ import { LIMITS } from '@/server/http/rate-limit'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
+import { readOptions } from '@/lib/service-catalog'
 import { verifyQuote } from '@/server/booking/quote'
 import { getDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
@@ -17,6 +18,7 @@ import { addDays } from '@/server/scheduling/time'
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const body = z.object({
   serviceId: z.number().int().positive(),
+  optionIndex: z.number().int().min(0).max(10).optional(),
   quote: z.string().min(10).max(2000),
   eventStart: time,
   month: z
@@ -51,6 +53,9 @@ export async function POST(request: Request) {
   })
   if (!service) return json({ error: 'service-unavailable' }, { status: 422 })
   const travel = { toMin: quote.toMin, backMin: quote.backMin }
+  const fullDay =
+    input.optionIndex !== undefined &&
+    Boolean(readOptions(service.options)[input.optionIndex]?.fullDay)
 
   if (input.month) {
     const days = await getMonthAvailability(db, {
@@ -59,6 +64,7 @@ export async function POST(request: Request) {
       durationMin: service.durationMin,
       travel,
       eventStart: input.eventStart,
+      fullDay,
     })
     return json({ days })
   }
@@ -70,6 +76,7 @@ export async function POST(request: Request) {
     durationMin: service.durationMin,
     travel,
     eventStart: input.eventStart,
+    fullDay,
   })
   const suggestions = slots.length
     ? []
@@ -80,11 +87,13 @@ export async function POST(request: Request) {
           now,
           durationMin: service.durationMin,
           travel,
+          fullDay,
         })
       ).map((d) => d.date)
   return json({
     date,
     slots: slots.map((s) => ({ time: s.time, fit: s.fit })),
+    fullDay,
     suggestions,
     nextDay: addDays(date, 1),
   })

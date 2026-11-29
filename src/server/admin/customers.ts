@@ -199,6 +199,13 @@ export async function exportCustomer(db: Db, id: string, deps: ActorDeps & { key
       complemento: dec(b.complementEnc, 'bookings.complement'),
       observacoesLook: dec(b.lookNotesEnc, 'bookings.look_notes'),
       alergias: dec(b.allergyNotesEnc, 'bookings.allergy_notes'),
+      sobreACliente: b.profileEnc
+        ? (JSON.parse(dec(b.profileEnc, 'bookings.profile') ?? '{}') as unknown)
+        : null,
+      opcao: b.optionLabel,
+      ocasiao: b.occasion,
+      quemNoEvento: b.occasionRole,
+      testePrevio: b.trialRequested,
       criadoEm: b.createdAt.toISOString(),
     })),
   }
@@ -248,6 +255,7 @@ export async function anonymizeCustomer(db: Db, id: string, deps: ActorDeps): Pr
         complementEnc: null,
         lookNotesEnc: null,
         allergyNotesEnc: null,
+        profileEnc: null,
         internalNotesEnc: null,
         updatedAt: deps.now,
       })

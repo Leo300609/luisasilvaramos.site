@@ -6,6 +6,7 @@
 import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
+import { readOptions } from '../../lib/service-catalog'
 import { decryptField, encryptField, type KeyRing } from '../crypto/fields'
 import * as schema from '../db/schema'
 import { audit } from '../auth/audit'
@@ -14,7 +15,7 @@ import { BookingError } from '../booking/errors'
 import { normalizeBrazilianPhone } from '../booking/phone'
 import { enqueueEmail } from '../email/enqueue'
 import type { Db } from '../scheduling/context'
-import { addMinutes, localToInstant, timeToMinutes } from '../scheduling/time'
+import { addDays, addMinutes, localToInstant, timeToMinutes } from '../scheduling/time'
 
 const AGENDA_LOCK_KEY = 4_157_002
 
@@ -69,6 +70,8 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
 export const adminBookingSchema = z.object({
   serviceId: z.coerce.number().int().positive(),
+  /** Priced option of the service (Noiva: pré-wedding / o grande dia). */
+  optionIndex: z.coerce.number().int().min(0).max(10).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time,
   eventStart: time.optional(),
@@ -111,12 +114,26 @@ export async function createBookingFromPanel(
       const [buffer] = await tx
         .select({ bufferMin: schema.scheduleSettings.bufferMin })
         .from(schema.scheduleSettings)
-      const startsAt = localToInstant(input.date, timeToMinutes(input.time))
-      const endsAt = addMinutes(startsAt, service.durationMin)
+      const options = readOptions(service.options)
+      const option = input.optionIndex === undefined ? undefined : options[input.optionIndex]
+      if (options.length && !option) {
+        throw new BookingError('invalid-input', 'Escolha uma das opções do serviço.')
+      }
+      const fullDay = Boolean(option?.fullDay)
+      // A whole-day booking occupies midnight to midnight; travel and buffer are inside it.
+      const travelTo = fullDay ? 0 : input.travel.toMin
+      const travelBack = fullDay ? 0 : input.travel.backMin
+      const bufferMin = fullDay ? 0 : (buffer?.bufferMin ?? 0)
+      const startsAt = fullDay
+        ? localToInstant(input.date, 0)
+        : localToInstant(input.date, timeToMinutes(input.time))
+      const endsAt = fullDay
+        ? localToInstant(addDays(input.date, 1), 0)
+        : addMinutes(startsAt, service.durationMin)
       await assertNoBlock(
         tx,
-        addMinutes(startsAt, -input.travel.toMin),
-        addMinutes(endsAt, input.travel.backMin + (buffer?.bufferMin ?? 0)),
+        addMinutes(startsAt, -travelTo),
+        addMinutes(endsAt, travelBack + bufferMin),
       )
 
       const email = input.customer.email.toLowerCase()
@@ -140,14 +157,16 @@ export async function createBookingFromPanel(
         .values({
           customerId: customer!.id,
           serviceId: service.id,
-          serviceName: service.name,
-          durationMin: service.durationMin,
-          priceCents: input.priceCents ?? service.priceCents,
+          serviceName: option ? `${service.name} · ${option.label}` : service.name,
+          durationMin: Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000),
+          priceCents: input.priceCents ?? option?.priceCents ?? service.priceCents,
+          optionLabel: option?.label ?? null,
+          fullDay,
           travelFeeCents: input.travel.feeCents,
-          travelToMin: input.travel.toMin,
-          travelBackMin: input.travel.backMin,
+          travelToMin: travelTo,
+          travelBackMin: travelBack,
           travelDistanceKm: input.travel.distanceKm?.toFixed(1) ?? null,
-          bufferMin: buffer?.bufferMin ?? 0,
+          bufferMin,
           startsAt,
           endsAt,
           eventStartsAt: input.eventStart
@@ -199,8 +218,12 @@ export async function rescheduleFromPanel(
       if (!b || !['pendente', 'confirmado'].includes(b.status)) {
         throw new BookingError('invalid-input', 'Só dá para remarcar agendamentos ativos.')
       }
-      const startsAt = localToInstant(target.date, timeToMinutes(target.time))
-      const endsAt = addMinutes(startsAt, b.durationMin)
+      const startsAt = b.fullDay
+        ? localToInstant(target.date, 0)
+        : localToInstant(target.date, timeToMinutes(target.time))
+      const endsAt = b.fullDay
+        ? localToInstant(addDays(target.date, 1), 0)
+        : addMinutes(startsAt, b.durationMin)
       await assertNoBlock(
         tx,
         addMinutes(startsAt, -b.travelToMin),

@@ -116,6 +116,112 @@ describe('createBooking', () => {
     ).resolves.toBeTruthy()
   })
 
+  it('stores the skin profile encrypted; skin conditions need health-data consent', async () => {
+    const profile = {
+      preferredName: 'Mari',
+      age: 27,
+      skinType: 'mista pra oleosa' as const,
+      skinMarks: ['melasma' as const],
+      hasAllergy: false,
+    }
+    await expect(createBooking(db, bookingInput({ profile }), deps)).rejects.toMatchObject({
+      code: 'consent-required',
+    })
+    const { id } = await createBooking(
+      db,
+      bookingInput({ profile, allergyConsent: true, allergyNotes: 'ignorada: disse que não' }),
+      deps,
+    )
+    const [row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
+    expect(row!.profileEnc).not.toContain('melasma')
+    expect(JSON.parse(decryptField(row!.profileEnc!, keyRing, 'bookings.profile'))).toEqual(profile)
+    // She answered "no allergy": free text is not stored.
+    expect(row!.allergyNotesEnc).toBeNull()
+  })
+
+  it('options and occasions: price, name and choices come from the service row', async () => {
+    const [noiva] = await db
+      .insert(schema.services)
+      .values({
+        slug: 'noiva',
+        name: 'Noiva',
+        category: 'Noiva',
+        durationMin: 120,
+        priceCents: 10000,
+        trialOptional: true,
+        options: [
+          { label: 'Pré-wedding', priceCents: 10000, fullDay: false },
+          { label: 'O grande dia', priceCents: 50000, fullDay: true },
+        ],
+      })
+      .returning()
+    await expect(
+      createBooking(db, bookingInput({ serviceId: noiva!.id }), deps),
+    ).rejects.toMatchObject({ code: 'invalid-input' })
+    const { id } = await createBooking(
+      db,
+      bookingInput({ serviceId: noiva!.id, optionIndex: 0, trialRequested: true }),
+      deps,
+    )
+    const [row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
+    expect(row).toMatchObject({
+      serviceName: 'Noiva · Pré-wedding',
+      priceCents: 10000,
+      optionLabel: 'Pré-wedding',
+      trialRequested: true,
+      fullDay: false,
+      durationMin: 120,
+    })
+  })
+
+  it('the big day reserves the whole day and nobody else can book it', async () => {
+    const [noiva] = await db
+      .insert(schema.services)
+      .values({
+        slug: 'noiva',
+        name: 'Noiva',
+        category: 'Noiva',
+        durationMin: 120,
+        priceCents: 10000,
+        options: [{ label: 'O grande dia', priceCents: 50000, fullDay: true }],
+      })
+      .returning()
+    const big = { serviceId: noiva!.id, optionIndex: 0 }
+    // A day that already has another appointment cannot be the big day.
+    await createBooking(db, bookingInput({ time: '16:00' }), deps)
+    expect(
+      await getDaySlots(db, {
+        date: DAY,
+        now: NOW,
+        durationMin: 120,
+        travel: { toMin: 30, backMin: 30 },
+        fullDay: true,
+      }),
+    ).toEqual([])
+
+    const next = '2026-12-16'
+    const { id } = await createBooking(
+      db,
+      bookingInput({ ...big, date: next, time: '00:00' }),
+      deps,
+    )
+    const [row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
+    expect(row).toMatchObject({ fullDay: true, priceCents: 50000, travelToMin: 0, bufferMin: 0 })
+    expect(row!.startsAt).toEqual(localToInstant(next, 0))
+    expect(row!.endsAt).toEqual(localToInstant('2026-12-17', 0))
+    expect(row!.travelFeeCents).toBe(3000)
+
+    const travel = { toMin: 30, backMin: 30 }
+    expect(await getDaySlots(db, { date: next, now: NOW, durationMin: 60, travel })).toEqual([])
+    await expect(
+      createBooking(db, bookingInput({ date: next, time: '09:00' }), deps),
+    ).rejects.toMatchObject({ code: 'slot-taken' })
+    // The days around it are untouched (travel of the next morning still fits).
+    expect(
+      (await getDaySlots(db, { date: '2026-12-17', now: NOW, durationMin: 60, travel })).length,
+    ).toBeGreaterThan(0)
+  })
+
   it('suggests the next days with free slots when a day is full', async () => {
     await db.insert(schema.blocks).values({
       startsAt: localToInstant(DAY, 0),

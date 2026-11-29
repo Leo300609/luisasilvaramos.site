@@ -3,7 +3,7 @@
  * idempotent: running it twice, or late, never sends a duplicate e-mail or
  * expires something twice. A lease on job_runs keeps two runs from overlapping.
  */
-import { and, eq, gt, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 
 import * as schema from '../db/schema'
 import { deliverDueEmails, type DeliveryDeps, type DeliveryReport } from '../email/outbox'
@@ -17,7 +17,7 @@ export const REMINDER_FROM_HOUR = 18
 export const SUMMARY_FROM_HOUR = 7
 
 export const RETENTION = {
-  /** Health data (allergies): deleted this long after the appointment (P24). */
+  /** Health data (allergies, skin profile): deleted this long after the appointment (P24). */
   allergyDays: 30,
   /** Clients with no appointment for this long are anonymised (P24). */
   inactiveClientDays: 730,
@@ -118,10 +118,10 @@ async function queueDailySummary(db: Db, now: Date): Promise<boolean> {
 async function applyRetention(db: Db, now: Date) {
   const allergies = await db
     .update(schema.bookings)
-    .set({ allergyNotesEnc: null, updatedAt: now })
+    .set({ allergyNotesEnc: null, profileEnc: null, updatedAt: now })
     .where(
       and(
-        isNotNull(schema.bookings.allergyNotesEnc),
+        or(isNotNull(schema.bookings.allergyNotesEnc), isNotNull(schema.bookings.profileEnc)),
         lt(schema.bookings.endsAt, addMinutes(now, -RETENTION.allergyDays * 24 * 60)),
       ),
     )
@@ -154,6 +154,7 @@ async function applyRetention(db: Db, now: Date) {
           complementEnc: null,
           lookNotesEnc: null,
           allergyNotesEnc: null,
+          profileEnc: null,
           internalNotesEnc: null,
         })
         .where(eq(schema.bookings.customerId, id))

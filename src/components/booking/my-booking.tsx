@@ -115,7 +115,9 @@ export function MyBooking({
     setBusy(false)
     if (r.ok) {
       reagRef.current?.close()
-      notify(`Horário alterado para ${formatDateShort(reagDate)}, às ${reagTime}.`)
+      notify(
+        `Agendamento alterado para ${formatDateShort(reagDate)}${booking.fullDay ? '' : `, às ${reagTime}`}.`,
+      )
       router.refresh()
     } else if (r.data.error === 'slot-taken') {
       setError('Esse horário acabou de ser reservado. Escolha outro.')
@@ -123,7 +125,8 @@ export function MyBooking({
     } else setError(r.data.message ?? 'Não conseguimos reagendar agora. Tente de novo.')
   }
 
-  const waText = `Olá, Luísa! Sou ${booking.customer.name}, agendamento ${booking.code} (${formatDateShort(booking.date)}, às ${booking.time}).`
+  const when = booking.fullDay ? 'dia inteiro' : `às ${booking.time}`
+  const waText = `Olá, Luísa! Sou ${booking.customer.name}, agendamento ${booking.code} (${formatDateShort(booking.date)}, ${when}).`
 
   return (
     <main id="conteudo" className="app-main flex flex-col gap-6">
@@ -164,13 +167,37 @@ export function MyBooking({
             <span className="app-eyebrow">{booking.serviceName}</span>
             <span className="app-big-date">{formatDateLong(booking.date)}</span>
             <span className="flex flex-wrap items-baseline gap-3">
-              <span className="app-big-time">{booking.time}</span>
-              <span className="text-brown">
-                Duração aproximada: {formatDuration(booking.durationMin)}
-              </span>
+              {booking.fullDay ? (
+                <>
+                  <span className="app-big-time">Dia inteiro</span>
+                  <span className="text-brown">reservado só pra você</span>
+                </>
+              ) : (
+                <>
+                  <span className="app-big-time">{booking.time}</span>
+                  <span className="text-brown">
+                    Duração aproximada: {formatDuration(booking.durationMin)}
+                  </span>
+                </>
+              )}
             </span>
           </div>
           <dl className="app-review">
+            {booking.occasion && (
+              <div>
+                <dt>Ocasião</dt>
+                <dd>
+                  {booking.occasion}
+                  {booking.occasionRole ? ` · ${booking.occasionRole}` : ''}
+                </dd>
+              </div>
+            )}
+            {booking.trialRequested && (
+              <div>
+                <dt>Teste prévio</dt>
+                <dd>Sim, a Luísa combina com você pelo WhatsApp</dd>
+              </div>
+            )}
             {booking.eventStart && (
               <div>
                 <dt>Seu evento</dt>
@@ -196,10 +223,12 @@ export function MyBooking({
                 {formatMoney(booking.travelFeeCents)})
               </dd>
             </div>
-            <div>
-              <dt>Observações</dt>
-              <dd>{booking.lookNotes || 'Nenhuma observação'}</dd>
-            </div>
+            {booking.lookNotes && (
+              <div>
+                <dt>Observações</dt>
+                <dd>{booking.lookNotes}</dd>
+              </div>
+            )}
             <div>
               <dt>Seus contatos</dt>
               <dd>
@@ -313,8 +342,8 @@ export function MyBooking({
       <dialog ref={cancelRef} className="app-modal" aria-labelledby="m-cancel">
         <h2 id="m-cancel">Cancelar agendamento?</h2>
         <p className="m-0 text-brown">
-          {booking.serviceName} em {formatDateShort(booking.date)}, às {booking.time}. O horário
-          volta a ficar disponível para outras clientes.
+          {booking.serviceName} em {formatDateShort(booking.date)}, {when}. O horário volta a ficar
+          disponível para outras clientes.
         </p>
         <div className="app-modal-actions">
           <button
@@ -340,7 +369,7 @@ export function MyBooking({
           <div>
             <h2 id="m-reag">Reagendar horário</h2>
             <p className="m-0 text-brown">
-              Atual: {formatDateShort(booking.date)}, às {booking.time}
+              Atual: {formatDateShort(booking.date)}, {when}
             </p>
           </div>
           <button
@@ -383,7 +412,7 @@ export function MyBooking({
                     aria-checked={s.time === reagTime}
                     onClick={() => setReagTime(s.time)}
                   >
-                    {s.time}
+                    {booking.fullDay ? 'Dia inteiro' : s.time}
                   </button>
                 ))}
               </div>

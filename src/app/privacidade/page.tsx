@@ -61,9 +61,14 @@ export default function PrivacyPage() {
               o melhor horário e preparar o atendimento.
             </li>
             <li>
-              <strong>Alergias e sensibilidades (dado de saúde):</strong> só se você quiser
-              informar, e apenas com o seu consentimento expresso, marcado no formulário (art. 11,
-              I). Servem para escolher produtos seguros para a sua pele.
+              <strong>Sobre você (“Me conta um pouquinho de você”):</strong> como prefere ser
+              chamada, idade (opcional), tipo de pele e ocasião do evento, para preparar um
+              atendimento personalizado. Mesma base legal.
+            </li>
+            <li>
+              <strong>Marcas na pele, alergias e sensibilidades (dado de saúde):</strong> só se você
+              quiser informar, e apenas com o seu consentimento expresso, marcado no formulário
+              (art. 11, I). Servem para escolher produtos e técnicas seguros para a sua pele.
             </li>
             <li>
               <strong>Dados técnicos de segurança:</strong> o endereço IP é transformado num código
@@ -96,8 +101,8 @@ export default function PrivacyPage() {
           <h2>Por quanto tempo</h2>
           <ul>
             <li>
-              <strong>Alergias e sensibilidades:</strong> apagadas automaticamente 30 dias depois do
-              atendimento.
+              <strong>Respostas sobre você e a sua pele, alergias e sensibilidades:</strong>{' '}
+              apagadas automaticamente 30 dias depois do atendimento.
             </li>
             <li>
               <strong>Cadastro e histórico:</strong> enquanto você for cliente. Depois de 2 anos sem
@@ -113,9 +118,10 @@ export default function PrivacyPage() {
 
           <h2>Como protegemos</h2>
           <p>
-            Endereços, observações e alergias ficam cifrados no banco de dados. O painel da Luísa
-            exige senha e um código do celular (verificação em 2 etapas), e cada acesso fica
-            registrado. Os links da “Minha agenda” são secretos e só você os recebe.
+            Endereços, observações, respostas sobre a sua pele e alergias ficam cifrados no banco de
+            dados. O painel da Luísa exige senha e um código do celular (verificação em 2 etapas), e
+            cada acesso fica registrado. Os links da “Minha agenda” são secretos e só você os
+            recebe.
           </p>
 
           <h2>Seus direitos</h2>
@@ -124,7 +130,10 @@ export default function PrivacyPage() {
             <li>confirmar se tratamos dados seus e receber uma cópia deles;</li>
             <li>corrigir dados incompletos ou desatualizados;</li>
             <li>pedir que os seus dados sejam apagados;</li>
-            <li>retirar o consentimento sobre as alergias (elas são apagadas na hora);</li>
+            <li>
+              retirar o consentimento sobre as informações de pele e alergias (elas são apagadas na
+              hora);
+            </li>
             <li>tirar dúvidas sobre como os seus dados são usados.</li>
           </ul>
           <p>

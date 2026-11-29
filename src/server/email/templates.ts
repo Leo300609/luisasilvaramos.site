@@ -29,7 +29,19 @@ export type BookingSummary = {
   totalCents: number
   /** ISO instant after which online changes are no longer allowed. */
   changeDeadline: string
+  /** Whole day reserved (Noiva, o grande dia): no make-up time to show. */
+  fullDay?: boolean
+  occasion?: string | null
+  occasionRole?: string | null
+  trialRequested?: boolean
 }
+
+/** "09:00", or "dia inteiro" for a whole-day booking. */
+const hour = (b: Pick<BookingSummary, 'time' | 'fullDay'>): string =>
+  b.fullDay ? 'dia inteiro' : b.time
+/** "às 09:00", or "dia inteiro". */
+const at = (b: Pick<BookingSummary, 'time' | 'fullDay'>): string =>
+  b.fullDay ? 'dia inteiro' : `às ${b.time}`
 
 export type CustomerInfo = { name: string; phone: string; email: string }
 
@@ -51,10 +63,14 @@ export function deadlineLabel(iso: string): string {
 
 function whenRows(b: BookingSummary): Array<[string, string]> {
   const rows: Array<[string, string]> = [
-    ['Serviço', `${b.serviceName} (${formatDuration(b.durationMin)})`],
+    ['Serviço', b.fullDay ? b.serviceName : `${b.serviceName} (${formatDuration(b.durationMin)})`],
     ['Data', formatDateLong(b.date)],
-    ['Horário', `${b.time} às ${b.endTime}`],
+    ['Horário', b.fullDay ? 'Dia inteiro reservado pra você' : `${b.time} às ${b.endTime}`],
   ]
+  if (b.occasion) {
+    rows.push(['Ocasião', `${b.occasion}${b.occasionRole ? ` · ${b.occasionRole}` : ''}`])
+  }
+  if (b.trialRequested) rows.push(['Teste prévio', 'Sim, a Luísa combina com você pelo WhatsApp'])
   if (b.eventStart) {
     const duration = eventDurationLabel(b.eventDuration)
     rows.push(['Seu evento', `${b.eventStart}${duration ? ` · ${duration.toLowerCase()}` : ''}`])
@@ -94,9 +110,9 @@ export function clientBookingCreated(
       ]
   return renderEmail({
     subject: confirmed
-      ? `Agendamento confirmado · ${formatDateShort(b.date)}, ${b.time}`
-      : `Recebemos seu pedido · ${formatDateShort(b.date)}, ${b.time}`,
-    preheader: `${b.serviceName} em ${formatDateLong(b.date)}, às ${b.time}. Código ${b.code}.`,
+      ? `Agendamento confirmado · ${formatDateShort(b.date)}, ${hour(b)}`
+      : `Recebemos seu pedido · ${formatDateShort(b.date)}, ${hour(b)}`,
+    preheader: `${b.serviceName} em ${formatDateLong(b.date)}, ${at(b)}. Código ${b.code}.`,
     heading: confirmed ? 'Agendamento confirmado' : 'Pedido recebido',
     blocks: [
       ...intro,
@@ -127,7 +143,7 @@ export function clientBookingCancelled(
 ): RenderedEmail {
   return renderEmail({
     subject: `Agendamento cancelado · ${b.code}`,
-    preheader: `O atendimento de ${formatDateLong(b.date)}, às ${b.time}, foi cancelado.`,
+    preheader: `O atendimento de ${formatDateLong(b.date)}, ${at(b)}, foi cancelado.`,
     heading: 'Agendamento cancelado',
     blocks: [
       {
@@ -148,8 +164,8 @@ export function clientBookingRescheduled(
 ): RenderedEmail {
   const pending = b.status === 'pendente'
   return renderEmail({
-    subject: `Agendamento remarcado · ${formatDateShort(b.date)}, ${b.time}`,
-    preheader: `Novo horário: ${formatDateLong(b.date)}, às ${b.time}.`,
+    subject: `Agendamento remarcado · ${formatDateShort(b.date)}, ${hour(b)}`,
+    preheader: `Novo horário: ${formatDateLong(b.date)}, ${at(b)}.`,
     heading: 'Agendamento remarcado',
     blocks: [
       {
@@ -196,7 +212,7 @@ export function clientBookingDeclined(
   ctx: { customer: CustomerInfo; bookUrl: string; whatsappUrl: string },
 ): RenderedEmail {
   return renderEmail({
-    subject: `Não foi possível confirmar · ${formatDateShort(b.date)}, ${b.time}`,
+    subject: `Não foi possível confirmar · ${formatDateShort(b.date)}, ${hour(b)}`,
     preheader: 'Infelizmente não consigo atender nesse horário.',
     heading: 'Horário indisponível',
     blocks: [
@@ -247,8 +263,8 @@ export function clientReminder(
   ctx: { customer: CustomerInfo; link: string; whatsappUrl: string },
 ): RenderedEmail {
   return renderEmail({
-    subject: `Lembrete: amanhã, ${b.time} · Maquiagem com a Luísa`,
-    preheader: `${b.serviceName} amanhã às ${b.time}.`,
+    subject: `Lembrete: amanhã, ${hour(b)} · Maquiagem com a Luísa`,
+    preheader: `${b.serviceName} amanhã ${at(b)}.`,
     heading: 'Até amanhã!',
     blocks: [
       {
@@ -337,7 +353,7 @@ export function adminBookingCreated(
 ): RenderedEmail {
   const pending = b.status === 'pendente'
   return renderEmail({
-    subject: `${pending ? 'Novo pedido' : 'Novo agendamento'} · ${formatDateShort(b.date)}, ${b.time} · ${b.code}`,
+    subject: `${pending ? 'Novo pedido' : 'Novo agendamento'} · ${formatDateShort(b.date)}, ${hour(b)} · ${b.code}`,
     preheader: `${ctx.customer.name} · ${b.serviceName}`,
     heading: pending ? 'Novo pedido de agendamento' : 'Novo agendamento',
     blocks: [
@@ -370,7 +386,7 @@ export function adminBookingCancelled(
   ctx: { customer: CustomerInfo },
 ): RenderedEmail {
   return renderEmail({
-    subject: `Cancelado pela cliente · ${formatDateShort(b.date)}, ${b.time} · ${b.code}`,
+    subject: `Cancelado pela cliente · ${formatDateShort(b.date)}, ${hour(b)} · ${b.code}`,
     preheader: `${ctx.customer.name} cancelou. O horário foi liberado.`,
     heading: 'Agendamento cancelado',
     blocks: [
@@ -388,7 +404,7 @@ export function adminBookingRescheduled(
   ctx: { customer: CustomerInfo; previous: string },
 ): RenderedEmail {
   return renderEmail({
-    subject: `Remarcado pela cliente · ${formatDateShort(b.date)}, ${b.time} · ${b.code}`,
+    subject: `Remarcado pela cliente · ${formatDateShort(b.date)}, ${hour(b)} · ${b.code}`,
     preheader: `${ctx.customer.name} remarcou de ${ctx.previous}.`,
     heading: 'Agendamento remarcado',
     blocks: [
