@@ -15,7 +15,7 @@ const NAV = [
 
 /**
  * Fixed header: transparent over the hero, solid with a hairline after 24px of
- * scroll. Below 1100px the navigation collapses into the burger menu.
+ * scroll. Below 1280px the navigation collapses into the burger menu.
  */
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false)
@@ -37,8 +37,8 @@ export function SiteHeader() {
         burgerRef.current?.focus()
       }
     }
-    // The menu only exists below 1100px; close it if the viewport grows.
-    const desktop = window.matchMedia('(min-width: 68.75rem)')
+    // The menu only exists below 1280px; close it if the viewport grows.
+    const desktop = window.matchMedia('(min-width: 80rem)')
     const onResize = () => desktop.matches && setMenuOpen(false)
     document.addEventListener('keydown', onKey)
     desktop.addEventListener('change', onResize)
@@ -53,6 +53,7 @@ export function SiteHeader() {
     'lsr-header',
     scrolled || menuOpen ? 'is-solid' : '',
     scrolled ? 'is-scrolled' : '',
+    menuOpen ? 'is-open' : '',
   ].join(' ')
 
   return (
@@ -75,9 +76,14 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <Link href="/agendar" className="lsr-btn lsr-btn-ghost lsr-header-cta">
-          Agendar
-        </Link>
+        <div className="lsr-header-actions">
+          <Link href="/agendar/minha-agenda" className="lsr-nav-link lsr-header-mine">
+            Minha agenda
+          </Link>
+          <Link href="/agendar" className="lsr-btn lsr-btn-ghost lsr-header-cta">
+            Agendar
+          </Link>
+        </div>
 
         <button
           ref={burgerRef}

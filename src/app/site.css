@@ -1,7 +1,7 @@
 /*
  * Public site styles, ported from the Claude Design artboard "Main" (desktop 1440,
  * tablet 768, mobile 390) and its interaction stylesheet. Mobile first:
- *   mobile < 720px · tablet 720–1099px · desktop ≥ 1100px
+ *   mobile < 720px · tablet 720–1099px · desktop ≥ 1100px (header menu ≥ 1280px)
  * Colors come from the theme tokens in globals.css.
  */
 
@@ -233,6 +233,30 @@
 .lsr-header.is-solid {
   background: rgb(251 246 238 / 0.9);
 }
+/* The open menu covers the page: keep it opaque so the hero never shows through. */
+.lsr-header.is-open {
+  background: var(--color-cream);
+}
+/* Small phones (iPhone SE): keep the name clear of the menu button. */
+@media (max-width: 23.75rem) {
+  .lsr-brand {
+    gap: 8px;
+  }
+  .lsr-brand img {
+    width: 58px;
+  }
+  .lsr-brand-name {
+    white-space: nowrap;
+  }
+  .lsr-brand-name > span:first-child {
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+  .lsr-brand-name > span:last-child {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+  }
+}
 .lsr-header.is-scrolled {
   border-bottom-color: rgb(201 151 43 / 0.25);
   box-shadow: 0 10px 30px -24px rgb(43 29 20 / 0.45);
@@ -285,7 +309,7 @@
 .lsr-nav-desktop {
   display: none;
   align-items: center;
-  gap: 40px;
+  gap: clamp(18px, 2.2vw, 32px);
 }
 .lsr-nav-link {
   position: relative;
@@ -311,6 +335,22 @@
 }
 .lsr-header-cta {
   display: none;
+}
+.lsr-header-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 32px);
+}
+@media (max-width: 89.99rem) {
+  .lsr-nav-desktop .lsr-nav-link,
+  .lsr-header-mine {
+    letter-spacing: 0.16em;
+  }
+}
+.lsr-header-mine {
+  display: none;
+  color: var(--color-gold-text);
+  white-space: nowrap;
 }
 .lsr-header-cta.lsr-btn-ghost {
   min-height: 44px;
@@ -390,9 +430,13 @@
   min-height: 52px;
   border-radius: 12px;
 }
-@media (min-width: 68.75rem) {
+@media (min-width: 80rem) {
+  .lsr-brand-name {
+    white-space: nowrap;
+  }
   .lsr-nav-desktop,
-  .lsr-header-cta {
+  .lsr-header-cta,
+  .lsr-header-mine {
     display: flex;
   }
   .lsr-burger,
