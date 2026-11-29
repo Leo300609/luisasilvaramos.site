@@ -13,7 +13,7 @@ export function contact() {
 
 export async function chooseServiceAndPlace(page: Page, cep = '01310-100') {
   await page.goto('/agendar')
-  await page.getByRole('radio', { name: /Maquiagem Social/ }).click()
+  await page.getByRole('radio', { name: /^Social/ }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Evento e')
   await page.getByLabel('Horário de início do evento').fill('19:00')
@@ -71,6 +71,8 @@ export async function fillData(page: Page, who = contact()) {
   await page.getByLabel('Nome completo').fill(who.name)
   await page.getByLabel('WhatsApp com DDD').fill(who.phone)
   await page.getByLabel('E-mail').fill(who.email)
+  await page.getByLabel('mista', { exact: true }).check()
+  await page.getByRole('radio', { name: 'não', exact: true }).check()
   await page.getByRole('button', { name: 'Continuar' }).click()
   return who
 }

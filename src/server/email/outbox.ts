@@ -66,6 +66,10 @@ function summaryOf(v: ClientBookingView): t.BookingSummary {
     travelFeeCents: v.travelFeeCents,
     totalCents: v.totalCents,
     changeDeadline: v.changeDeadline,
+    fullDay: v.fullDay,
+    occasion: v.occasion,
+    occasionRole: v.occasionRole,
+    trialRequested: v.trialRequested,
   }
 }
 

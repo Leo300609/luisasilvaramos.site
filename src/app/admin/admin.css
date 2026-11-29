@@ -1817,3 +1817,31 @@ a.adm-ev:focus-visible {
 .adm-hours-row .adm-field input {
   background: #fff;
 }
+
+/* Service editor: priced options and occasion tabs */
+.adm-form-row,
+.adm-form-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+.adm-form-block {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line-soft);
+}
+@media (min-width: 45rem) {
+  .adm-form-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .adm-form-row .adm-check {
+    min-height: 48px;
+  }
+  .adm-form-block {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-form-block .is-wide {
+    grid-column: 1 / -1;
+  }
+}

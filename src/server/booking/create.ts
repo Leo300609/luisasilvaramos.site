@@ -12,12 +12,14 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
+import { profileNeedsConsent, profileSchema } from '../../lib/service-catalog'
 import { encryptField, type KeyRing } from '../crypto/fields'
 import * as schema from '../db/schema'
 import { enqueueEmail } from '../email/enqueue'
 import { checkEventFit } from '../scheduling/availability'
 import { getDaySlots, loadConfig, type Db } from '../scheduling/context'
 import { addMinutes, localToInstant, timeToMinutes } from '../scheduling/time'
+import { resolveServiceChoice } from './catalog'
 import { BookingError } from './errors'
 import { normalizeBrazilianPhone } from './phone'
 
@@ -29,6 +31,11 @@ const timeString = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const createBookingSchema = z.object({
   idempotencyKey: z.string().min(16).max(100),
   serviceId: z.number().int().positive(),
+  /** Index into the service's priced options (Noiva: pré-wedding / o grande dia). */
+  optionIndex: z.number().int().min(0).max(10).optional(),
+  occasion: z.string().trim().max(40).optional(),
+  occasionRole: z.string().trim().max(60).optional(),
+  trialRequested: z.boolean().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: timeString,
   eventStart: timeString,
@@ -50,8 +57,13 @@ export const createBookingSchema = z.object({
     distanceKm: z.number().min(0).max(500),
   }),
   lookNotes: z.string().trim().max(1000).optional(),
+  /** "Me conta um pouquinho de você": skin type, marks, allergy yes/no… */
+  profile: profileSchema.optional(),
   allergyNotes: z.string().trim().max(1000).optional(),
-  /** Explicit consent for health data (LGPD art. 11) is required to store allergies. */
+  /**
+   * Explicit consent for health data (LGPD art. 11): required to store
+   * allergies or skin conditions.
+   */
   allergyConsent: z.boolean().default(false),
   source: z.enum(['site', 'admin']).default('site'),
 })
@@ -99,7 +111,9 @@ export async function createBooking(
   const input = createBookingSchema.parse(rawInput)
   const phone = normalizeBrazilianPhone(input.customer.phone)
   if (!phone) throw new BookingError('invalid-input', 'Telefone inválido.')
-  if (input.allergyNotes && !input.allergyConsent) {
+  const healthData =
+    Boolean(input.allergyNotes) || (input.profile && profileNeedsConsent(input.profile))
+  if (healthData && !input.allergyConsent) {
     throw new BookingError('consent-required', 'Consentimento necessário para dados de saúde.')
   }
 
@@ -118,6 +132,7 @@ export async function createBooking(
         .from(schema.services)
         .where(and(eq(schema.services.id, input.serviceId), eq(schema.services.active, true)))
       if (!service) throw new BookingError('service-unavailable', 'Serviço indisponível.')
+      const choice = resolveServiceChoice(service, input)
 
       const config = await loadConfig(tx)
       const travel = { toMin: input.travel.toMin, backMin: input.travel.backMin }
@@ -126,9 +141,10 @@ export async function createBooking(
         {
           date: input.date,
           now: deps.now,
-          durationMin: service.durationMin,
+          durationMin: choice.durationMin,
           travel,
           eventStart: input.eventStart,
+          fullDay: choice.fullDay,
         },
         config,
       )
@@ -136,11 +152,14 @@ export async function createBooking(
       if (!slot) throw new BookingError('slot-taken', 'Esse horário acabou de ser reservado.')
 
       // Defence in depth: the event rule must hold for the chosen slot.
-      const fit = checkEventFit(
-        timeToMinutes(input.time) + service.durationMin,
-        timeToMinutes(input.eventStart),
-        config.rules,
-      )
+      // A whole-day booking has no make-up slot to check: the Luísa stays all day.
+      const fit = choice.fullDay
+        ? ({ ok: true } as const)
+        : checkEventFit(
+            timeToMinutes(input.time) + choice.durationMin,
+            timeToMinutes(input.eventStart),
+            config.rules,
+          )
       if (!fit.ok)
         throw new BookingError('event-too-early', 'A maquiagem terminaria depois do horário.')
 
@@ -182,22 +201,35 @@ export async function createBooking(
         .values({
           customerId: customer.id,
           serviceId: service.id,
-          serviceName: service.name,
-          durationMin: service.durationMin,
-          priceCents: service.priceCents,
+          serviceName: choice.serviceName,
+          durationMin: choice.fullDay
+            ? Math.round((slot.end.getTime() - slot.start.getTime()) / 60_000)
+            : choice.durationMin,
+          priceCents: choice.priceCents,
+          optionLabel: choice.optionLabel,
+          occasion: choice.occasion,
+          occasionRole: choice.occasionRole,
+          trialRequested: choice.trialRequested,
+          fullDay: choice.fullDay,
           travelFeeCents: input.travel.feeCents,
-          travelToMin: input.travel.toMin,
-          travelBackMin: input.travel.backMin,
+          // A whole-day booking already occupies midnight to midnight: travel and
+          // buffer are inside it (the fee is still charged).
+          travelToMin: choice.fullDay ? 0 : input.travel.toMin,
+          travelBackMin: choice.fullDay ? 0 : input.travel.backMin,
           travelDistanceKm: input.travel.distanceKm.toFixed(1),
-          bufferMin: config.rules.bufferMin,
+          bufferMin: choice.fullDay ? 0 : config.rules.bufferMin,
           startsAt,
-          endsAt: addMinutes(startsAt, service.durationMin),
+          endsAt: choice.fullDay ? slot.end : addMinutes(startsAt, choice.durationMin),
           eventStartsAt: localToInstant(input.date, timeToMinutes(input.eventStart)),
           eventDuration: input.eventDuration,
           addressEnc: enc(input.address.line, 'address') ?? '',
           complementEnc: enc(input.address.complement, 'complement'),
           lookNotesEnc: enc(input.lookNotes, 'look_notes'),
-          allergyNotesEnc: enc(input.allergyNotes, 'allergy_notes'),
+          allergyNotesEnc: enc(
+            input.profile && !input.profile.hasAllergy ? undefined : input.allergyNotes,
+            'allergy_notes',
+          ),
+          profileEnc: enc(input.profile && JSON.stringify(input.profile), 'profile'),
           status,
           source: input.source,
           idempotencyKey: input.idempotencyKey,

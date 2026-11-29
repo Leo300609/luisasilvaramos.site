@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { SERVICE_OCCASION_ROWS, SERVICE_OPTION_ROWS } from '@/lib/service-catalog'
 import { confirmBooking, declineBooking } from '@/server/admin/bookings'
 import {
   ADMIN_CANCEL_REASONS,
@@ -307,7 +308,10 @@ export async function newBookingAction(
     const result = await createBookingFromPanel(
       db,
       {
-        serviceId: Number(get('serviceId')),
+        serviceId: Number(get('serviceId').split(':')[0]),
+        ...(get('serviceId').includes(':')
+          ? { optionIndex: Number(get('serviceId').split(':')[1]) }
+          : {}),
         date: get('date'),
         time: get('time'),
         ...(get('eventStart') ? { eventStart: get('eventStart') } : {}),
@@ -387,6 +391,13 @@ function parseMoney(value: FormDataEntryValue | null): number {
   return Number.isFinite(n) ? n : -1
 }
 
+/** One item per line, blank lines dropped. */
+const lines = (value: FormDataEntryValue | null) =>
+  String(value ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+
 const zodMessage = (error: z.ZodError) => error.issues[0]?.message ?? 'Confira os campos.'
 
 export async function serviceAction(
@@ -405,6 +416,19 @@ export async function serviceAction(
         durationMin: Number(form.get('durationMin')),
         priceCents: parseMoney(form.get('price')),
         description: String(form.get('description') ?? ''),
+        includes: lines(form.get('includes')),
+        trialOptional: form.get('trialOptional') === 'on',
+        options: Array.from({ length: SERVICE_OPTION_ROWS }, (_, i) => ({
+          label: String(form.get(`opt-label-${i}`) ?? '').trim(),
+          priceCents: parseMoney(form.get(`opt-price-${i}`)),
+          fullDay: form.get(`opt-full-${i}`) === 'on',
+        })).filter((o) => o.label),
+        occasions: Array.from({ length: SERVICE_OCCASION_ROWS }, (_, i) => ({
+          name: String(form.get(`occ-name-${i}`) ?? '').trim(),
+          tagline: String(form.get(`occ-tagline-${i}`) ?? '').trim(),
+          trialOptional: form.get(`occ-trial-${i}`) === 'on',
+          roles: lines(form.get(`occ-roles-${i}`)),
+        })).filter((o) => o.name),
         active: form.get('active') === 'on',
         sortOrder: Number(form.get('sortOrder') ?? 0),
       },

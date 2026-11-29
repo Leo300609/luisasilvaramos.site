@@ -12,7 +12,12 @@ export function NewBookingForm({
   date,
   time,
 }: {
-  services: Array<{ id: number; name: string; active: boolean }>
+  services: Array<{
+    id: number
+    name: string
+    active: boolean
+    options: Array<{ label: string; fullDay: boolean }>
+  }>
   date: string
   time: string
 }) {
@@ -34,12 +39,22 @@ export function NewBookingForm({
             <option value="" disabled>
               Escolha
             </option>
-            {services.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.active ? '' : ' (inativo no site)'}
-              </option>
-            ))}
+            {services.flatMap((s) =>
+              s.options.length
+                ? s.options.map((o, i) => (
+                    <option key={`${s.id}:${i}`} value={`${s.id}:${i}`}>
+                      {s.name} · {o.label}
+                      {o.fullDay ? ' (dia inteiro)' : ''}
+                      {s.active ? '' : ' (inativo no site)'}
+                    </option>
+                  ))
+                : [
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                      {s.active ? '' : ' (inativo no site)'}
+                    </option>,
+                  ],
+            )}
           </select>
         </label>
         <label className="adm-field">

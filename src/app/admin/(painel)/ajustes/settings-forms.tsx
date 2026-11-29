@@ -3,6 +3,12 @@
 import { useActionState } from 'react'
 
 import { Spinner } from '@/components/admin/icons'
+import {
+  readOccasions,
+  readOptions,
+  SERVICE_OCCASION_ROWS,
+  SERVICE_OPTION_ROWS,
+} from '@/lib/service-catalog'
 import type { RulesInput } from '@/server/admin/settings'
 
 import {
@@ -49,6 +55,10 @@ type Service = {
   durationMin: number
   priceCents: number
   description: string
+  includes: string[]
+  trialOptional: boolean
+  occasions: unknown
+  options: unknown
   active: boolean
   sortOrder: number
 }
@@ -59,6 +69,8 @@ export function ServiceForm({ service }: { service: Service | null }) {
     {},
   )
   const p = service?.id ?? 'novo'
+  const options = readOptions(service?.options)
+  const occasions = readOccasions(service?.occasions)
   return (
     <form action={action} className="adm-form-grid adm-disclosure-body">
       <Feedback state={state} />
@@ -109,9 +121,104 @@ export function ServiceForm({ service }: { service: Service | null }) {
         />
       </label>
       <label className="adm-field is-wide">
-        <span>Descrição curta</span>
-        <textarea name="description" maxLength={300} rows={2} defaultValue={service?.description} />
+        <span>Frase do cartão</span>
+        <textarea
+          name="description"
+          maxLength={600}
+          rows={3}
+          defaultValue={service?.description}
+          placeholder="Ex.: O evento pode ser simples, mas sua beleza sempre em 1º lugar."
+        />
       </label>
+      <label className="adm-field is-wide">
+        <span>Lista no cartão (um item por linha, opcional)</span>
+        <textarea
+          name="includes"
+          rows={4}
+          defaultValue={service?.includes.join('\n')}
+          placeholder={'aniversários\nconfraternizações\npalestras'}
+        />
+      </label>
+      <label className="adm-check is-wide">
+        <input
+          type="checkbox"
+          name="trialOptional"
+          defaultChecked={service?.trialOptional ?? false}
+        />
+        Oferecer teste prévio opcional (você combina pelo WhatsApp)
+      </label>
+
+      <fieldset className="adm-fieldset is-wide">
+        <legend>Opções com preço próprio (opcional)</legend>
+        <p className="adm-small is-wide">
+          Ex.: Noiva com &quot;Pré-wedding&quot; e &quot;O grande dia&quot;. A cliente escolhe uma e
+          paga o preço dela. &quot;Dia inteiro&quot; reserva a sua agenda do dia todo. Deixe em
+          branco para usar o preço acima.
+        </p>
+        {Array.from({ length: SERVICE_OPTION_ROWS }, (_, i) => {
+          const o = options[i]
+          return (
+            <div key={i} className="adm-form-row">
+              <label className="adm-field">
+                <span>Opção {i + 1}</span>
+                <input name={`opt-label-${i}`} maxLength={40} defaultValue={o?.label} />
+              </label>
+              <label className="adm-field">
+                <span>Preço (R$)</span>
+                <input
+                  name={`opt-price-${i}`}
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  defaultValue={o ? money(o.priceCents) : ''}
+                />
+              </label>
+              <label className="adm-check">
+                <input
+                  type="checkbox"
+                  name={`opt-full-${i}`}
+                  defaultChecked={o?.fullDay ?? false}
+                />
+                Dia inteiro
+              </label>
+            </div>
+          )
+        })}
+      </fieldset>
+
+      <fieldset className="adm-fieldset is-wide">
+        <legend>Abas de ocasião (opcional)</legend>
+        <p className="adm-small is-wide">
+          Ex.: Eventos e Festas com Casamento, Formatura e Aniversários. A cliente escolhe a aba e
+          diz quem ela é no evento.
+        </p>
+        {Array.from({ length: SERVICE_OCCASION_ROWS }, (_, i) => {
+          const o = occasions[i]
+          return (
+            <div key={i} className="adm-form-block">
+              <label className="adm-field">
+                <span>Aba {i + 1}</span>
+                <input name={`occ-name-${i}`} maxLength={40} defaultValue={o?.name} />
+              </label>
+              <label className="adm-field">
+                <span>Frase da aba</span>
+                <input name={`occ-tagline-${i}`} maxLength={200} defaultValue={o?.tagline} />
+              </label>
+              <label className="adm-field is-wide">
+                <span>Quem é você no evento? (uma opção por linha)</span>
+                <textarea name={`occ-roles-${i}`} rows={3} defaultValue={o?.roles.join('\n')} />
+              </label>
+              <label className="adm-check is-wide">
+                <input
+                  type="checkbox"
+                  name={`occ-trial-${i}`}
+                  defaultChecked={o?.trialOptional ?? false}
+                />
+                Com teste prévio opcional
+              </label>
+            </div>
+          )
+        })}
+      </fieldset>
       <label className="adm-check is-wide">
         <input type="checkbox" name="active" defaultChecked={service?.active ?? true} />
         Disponível para agendamento no site
@@ -251,6 +358,7 @@ export function RulesForm({ rules }: { rules: Rules }) {
           value={r.minNoticeHours as number}
           min={0}
           max={720}
+          hint="Com quanto tempo, no mínimo, a cliente pode marcar. Com 24, quem entra segunda às 10h só vê horários a partir de terça às 10h."
         />
         <Num
           name="horizonDays"
@@ -258,6 +366,7 @@ export function RulesForm({ rules }: { rules: Rules }) {
           value={r.horizonDays as number}
           min={7}
           max={730}
+          hint="Até quanto tempo no futuro o site mostra horários. 180 ≈ 6 meses; 365 = 1 ano (bom para noivas)."
         />
         <Num
           name="slotStepMin"
@@ -266,6 +375,7 @@ export function RulesForm({ rules }: { rules: Rules }) {
           min={5}
           max={240}
           step={5}
+          hint="De quanto em quanto tempo os horários aparecem para a cliente. Com 30: 8:00, 8:30, 9:00…"
         />
         <Num
           name="bufferMin"
@@ -274,6 +384,7 @@ export function RulesForm({ rules }: { rules: Rules }) {
           min={0}
           max={120}
           step={5}
+          hint="Tempo livre reservado depois de cada make (guardar o material, um atraso). É além do deslocamento, que o sistema já calcula."
         />
         <label className="adm-check is-wide">
           <input
@@ -281,7 +392,7 @@ export function RulesForm({ rules }: { rules: Rules }) {
             name="lunchEnabled"
             defaultChecked={rules.lunchEnabled as boolean}
           />
-          Reservar horário de almoço
+          Reservar horário de almoço (ninguém consegue agendar nesse intervalo)
         </label>
         <label className="adm-field">
           <span>Almoço das</span>

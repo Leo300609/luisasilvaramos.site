@@ -16,6 +16,12 @@ import {
   formatMonth,
   todayInSaoPaulo,
 } from '@/lib/format'
+import {
+  SKIN_MARKS,
+  SKIN_TYPES,
+  type ServiceOccasion,
+  type ServiceOption,
+} from '@/lib/service-catalog'
 
 export type BookingService = {
   id: number
@@ -24,6 +30,10 @@ export type BookingService = {
   description: string
   durationMin: number
   priceCents: number
+  includes: string[]
+  trialOptional: boolean
+  occasions: ServiceOccasion[]
+  options: ServiceOption[]
 }
 
 type Quote = {
@@ -104,12 +114,50 @@ export function BookingFlow({
 }) {
   const router = useRouter()
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const choiceRef = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(1)
 
   const [serviceId, setServiceId] = useState<number | null>(
     services.find((s) => s.slug === initialServiceSlug)?.id ?? null,
   )
   const service = services.find((s) => s.id === serviceId) ?? null
+  const [optionIndex, setOptionIndex] = useState<number | null>(null)
+  const [occasionName, setOccasionName] = useState<string | null>(null)
+  const [occasionRole, setOccasionRole] = useState<string | null>(null)
+  const [trialRequested, setTrialRequested] = useState(false)
+  const option = service && optionIndex !== null ? (service.options[optionIndex] ?? null) : null
+  const occasion = service?.occasions.find((o) => o.name === occasionName) ?? null
+  const fullDay = Boolean(option?.fullDay)
+  const trialAllowed = Boolean(service?.trialOptional || occasion?.trialOptional)
+  const priceCents = option?.priceCents ?? service?.priceCents ?? 0
+  const serviceLabel = service
+    ? `${service.name}${option ? ` · ${option.label}` : occasion ? ` · ${occasion.name}` : ''}`
+    : ''
+  const choiceComplete =
+    !!service &&
+    (!service.options.length || !!option) &&
+    (!service.occasions.length || (!!occasion && (!occasion.roles.length || !!occasionRole)))
+
+  function pickService(id: number) {
+    if (id === serviceId) return
+    setServiceId(id)
+    setOptionIndex(null)
+    setOccasionName(null)
+    setOccasionRole(null)
+    setTrialRequested(false)
+    resetSchedule()
+    const picked = services.find((s) => s.id === id)
+    if (picked && (picked.options.length || picked.occasions.length || picked.trialOptional)) {
+      // The choices open below the cards: bring them into view (on phones they are far down).
+      requestAnimationFrame(() => {
+        const panel = choiceRef.current
+        if (panel && panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+        }
+      })
+    }
+  }
 
   // Step 2
   const [eventStart, setEventStart] = useState('')
@@ -136,7 +184,11 @@ export function BookingFlow({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
-  const [lookNotes, setLookNotes] = useState('')
+  const [preferredName, setPreferredName] = useState('')
+  const [age, setAge] = useState('')
+  const [skinType, setSkinType] = useState('')
+  const [skinMarks, setSkinMarks] = useState<string[]>([])
+  const [hasAllergy, setHasAllergy] = useState<'' | 'sim' | 'nao'>('')
   const [allergyNotes, setAllergyNotes] = useState('')
   const [allergyConsent, setAllergyConsent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -193,6 +245,7 @@ export function BookingFlow({
     setLoadError(false)
     const result = await api<{ days: Record<string, number> }>('/api/agendamento/horarios', {
       serviceId,
+      ...(optionIndex !== null ? { optionIndex } : {}),
       quote: quote.token,
       eventStart,
       month: target,
@@ -211,7 +264,13 @@ export function BookingFlow({
     setSuggestions([])
     const result = await api<{ slots: Slot[]; suggestions: string[] }>(
       '/api/agendamento/horarios',
-      { serviceId, quote: quote.token, eventStart, date: target },
+      {
+        serviceId,
+        ...(optionIndex !== null ? { optionIndex } : {}),
+        quote: quote.token,
+        eventStart,
+        date: target,
+      },
     )
     if (result.ok) {
       setSlots(result.data.slots)
@@ -235,16 +294,24 @@ export function BookingFlow({
     if (name.trim().length < 5 || !name.trim().includes(' ')) e.name = 'Informe seu nome completo.'
     if (!isValidBrazilianPhone(phone)) e.phone = 'Informe um WhatsApp válido com DDD.'
     if (!isEmail(email)) e.email = 'Informe um e-mail válido, como nome@email.com.'
-    if (allergyNotes.trim() && !allergyConsent)
-      e.allergyConsent = 'Para registrar alergias, marque a autorização acima.'
+    if (age && (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120))
+      e.age = 'Informe a idade só com números.'
+    if (!skinType) e.skinType = 'Escolha o seu tipo de pele (pode ser "não sei").'
+    if (!hasAllergy) e.hasAllergy = 'Conte pra gente se você tem alguma alergia.'
+    if (hasAllergy === 'sim' && !allergyNotes.trim())
+      e.allergyNotes = 'Conte quais são as suas alergias.'
+    if (needsConsent && !allergyConsent)
+      e.allergyConsent = 'Para registrar essas informações, marque a autorização acima.'
     setErrors(e)
     const first = Object.keys(e)[0]
     if (first) document.getElementById(`b-${first}`)?.focus()
     return !first
   }
 
+  const needsConsent = skinMarks.length > 0 || hasAllergy === 'sim'
+
   const canContinue =
-    (step === 1 && !!service) ||
+    (step === 1 && choiceComplete) ||
     (step === 2 && !!eventStart && !!eventDuration && !!quote) ||
     (step === 3 && !!date && !!time) ||
     step === 4 ||
@@ -259,14 +326,25 @@ export function BookingFlow({
     const result = await api<{ code: string; status: string }>('/api/agendamento', {
       idempotencyKey,
       serviceId: service.id,
+      ...(optionIndex !== null ? { optionIndex } : {}),
+      ...(occasion ? { occasion: occasion.name } : {}),
+      ...(occasionRole ? { occasionRole } : {}),
+      ...(trialAllowed && trialRequested ? { trialRequested: true } : {}),
       date,
       time,
       eventStart,
       eventDuration,
       customer: { name: name.trim(), phone, email: email.trim() },
       quote: quote.token,
-      ...(lookNotes.trim() ? { lookNotes } : {}),
-      ...(allergyNotes.trim() ? { allergyNotes, allergyConsent } : {}),
+      profile: {
+        ...(preferredName.trim() ? { preferredName: preferredName.trim() } : {}),
+        ...(age ? { age: Number(age) } : {}),
+        skinType,
+        skinMarks,
+        hasAllergy: hasAllergy === 'sim',
+      },
+      ...(hasAllergy === 'sim' && allergyNotes.trim() ? { allergyNotes } : {}),
+      ...(needsConsent ? { allergyConsent } : {}),
       policyAccepted: true,
     })
     setSubmitting(false)
@@ -290,17 +368,17 @@ export function BookingFlow({
     }
   }
 
-  const total = (service?.priceCents ?? 0) + (quote?.feeCents ?? 0)
+  const total = priceCents + (quote?.feeCents ?? 0)
   const progress = `${((step - 1) / (STEPS.length - 1)) * 80}%`
 
   const summary = service && step > 1 && step < 5 && (
     <aside className="app-summary" aria-label="Resumo até aqui">
       <span>Seu agendamento</span>
-      <h2>{service.name}</h2>
+      <h2>{serviceLabel}</h2>
       <dl>
         <div>
           <dt>Duração</dt>
-          <dd>{formatDuration(service.durationMin)}</dd>
+          <dd>{fullDay ? 'Dia inteiro com você' : formatDuration(service.durationMin)}</dd>
         </div>
         {eventStart && (
           <div>
@@ -316,13 +394,13 @@ export function BookingFlow({
             <dt>Data</dt>
             <dd>
               {formatDateShort(date)}
-              {time ? `, ${time}` : ''}
+              {time ? (fullDay ? ', dia inteiro' : `, ${time}`) : ''}
             </dd>
           </div>
         )}
         <div>
           <dt>Maquiagem</dt>
-          <dd>{formatMoney(service.priceCents)}</dd>
+          <dd>{formatMoney(priceCents)}</dd>
         </div>
         {quote && (
           <div>
@@ -396,40 +474,169 @@ export function BookingFlow({
               </p>
             </div>
             <div className="app-services" role="radiogroup" aria-label="Serviços disponíveis">
-              {services.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={s.id === serviceId}
-                  className="app-sel"
-                  onClick={() => {
-                    setServiceId(s.id)
-                    resetSchedule()
-                  }}
-                >
-                  <span className="app-sel-check" aria-hidden="true">
-                    ✓
-                  </span>
-                  <span className="app-sel-icon" aria-hidden="true">
-                    <ServiceIcon name={s.slug} size={26} />
-                  </span>
-                  <h2>{s.name}</h2>
-                  <p>{s.description}</p>
-                  <span className="app-sel-meta">
-                    <span>{formatDuration(s.durationMin)}</span>
-                    <strong>{formatMoney(s.priceCents)}</strong>
-                  </span>
-                </button>
-              ))}
+              {services.map((s) => {
+                const from = s.options.length
+                  ? Math.min(...s.options.map((o) => o.priceCents))
+                  : s.priceCents
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={s.id === serviceId}
+                    className="app-sel"
+                    onClick={() => pickService(s.id)}
+                  >
+                    <span className="app-sel-check" aria-hidden="true">
+                      ✓
+                    </span>
+                    <span className="app-sel-icon" aria-hidden="true">
+                      <ServiceIcon name={s.slug} size={26} />
+                    </span>
+                    <h2>{s.name}</h2>
+                    <p>{s.description}</p>
+                    {s.includes.length > 0 && (
+                      <ul className="app-sel-list">
+                        {s.includes.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {s.occasions.length > 0 && (
+                      <ul className="app-sel-list">
+                        {s.occasions.map((o) => (
+                          <li key={o.name}>{o.name}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {s.options.length > 0 && (
+                      <ul className="app-sel-list">
+                        {s.options.map((o) => (
+                          <li key={o.label}>
+                            {o.label}: {formatMoney(o.priceCents)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {(s.trialOptional || s.occasions.some((o) => o.trialOptional)) && (
+                      <span className="app-sel-note">com teste prévio opcional</span>
+                    )}
+                    <span className="app-sel-meta">
+                      <span>
+                        Até {formatDuration(s.durationMin)}
+                        {s.options.some((o) => o.fullDay) ? ' ou dia inteiro' : ''}
+                      </span>
+                      <strong>
+                        {s.options.length > 1 ? 'a partir de ' : ''}
+                        {formatMoney(from)}
+                      </strong>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
+
+            {service &&
+              (service.options.length > 0 || service.occasions.length > 0 || trialAllowed) && (
+                <div ref={choiceRef} className="app-card app-choice" aria-live="polite">
+                  {service.options.length > 0 && (
+                    <fieldset className="app-choice-group">
+                      <legend>{service.name}: escolha a opção</legend>
+                      <div className="app-options">
+                        {service.options.map((o, i) => (
+                          <label key={o.label} className="app-option">
+                            <input
+                              type="radio"
+                              name="b-option"
+                              checked={optionIndex === i}
+                              onChange={() => {
+                                setOptionIndex(i)
+                                resetSchedule()
+                              }}
+                            />
+                            <span className="app-option-body">
+                              <strong>{o.label}</strong>
+                              <span>
+                                {o.fullDay
+                                  ? 'A Luísa fica com você o dia inteiro'
+                                  : `Até ${formatDuration(service.durationMin)}`}
+                              </span>
+                            </span>
+                            <span className="app-option-price">{formatMoney(o.priceCents)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {service.occasions.length > 0 && (
+                    <fieldset className="app-choice-group">
+                      <legend>Qual é a ocasião?</legend>
+                      <div className="app-tabs">
+                        {service.occasions.map((o) => (
+                          <label key={o.name} className="app-tab">
+                            <input
+                              type="radio"
+                              name="b-occasion"
+                              checked={occasionName === o.name}
+                              onChange={() => {
+                                setOccasionName(o.name)
+                                setOccasionRole(null)
+                                setTrialRequested(false)
+                              }}
+                            />
+                            <span>{o.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                      {occasion && (
+                        <div className="app-tab-panel">
+                          {occasion.tagline && <p className="app-tagline">{occasion.tagline}</p>}
+                          {occasion.roles.length > 0 && (
+                            <fieldset className="app-choice-group">
+                              <legend>Quem é você no evento?</legend>
+                              <div className="app-chips">
+                                {occasion.roles.map((r) => (
+                                  <label key={r} className="app-chip">
+                                    <input
+                                      type="radio"
+                                      name="b-role"
+                                      checked={occasionRole === r}
+                                      onChange={() => setOccasionRole(r)}
+                                    />
+                                    <span>{r}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          )}
+                        </div>
+                      )}
+                    </fieldset>
+                  )}
+
+                  {trialAllowed && (
+                    <label className="app-check">
+                      <input
+                        type="checkbox"
+                        checked={trialRequested}
+                        onChange={(e) => setTrialRequested(e.target.checked)}
+                      />
+                      <span>
+                        <strong>Quero fazer um teste prévio (opcional).</strong> A Luísa combina os
+                        detalhes do teste com você pelo WhatsApp.
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
           </section>
         )}
 
         {step === 2 && (
           <section className="app-step" aria-labelledby="t-step">
             <div className="app-step-head">
-              <span className="app-eyebrow">Passo 2 de 5 · {service?.name}</span>
+              <span className="app-eyebrow">Passo 2 de 5 · {serviceLabel}</span>
               <h1 id="t-step" ref={headingRef} tabIndex={-1} className="app-h1">
                 Evento e <em>local</em>
               </h1>
@@ -570,7 +777,7 @@ export function BookingFlow({
         {step === 3 && (
           <section className="app-step" aria-labelledby="t-step">
             <div className="app-step-head">
-              <span className="app-eyebrow">Passo 3 de 5 · {service?.name}</span>
+              <span className="app-eyebrow">Passo 3 de 5 · {serviceLabel}</span>
               <h1 id="t-step" ref={headingRef} tabIndex={-1} className="app-h1">
                 Data e <em>horário</em>
               </h1>
@@ -729,13 +936,18 @@ export function BookingFlow({
                           className="app-slot"
                           data-fit={s.fit}
                           aria-checked={s.time === time}
-                          aria-label={`${s.time}${s.fit === 'recommended' ? ', recomendado' : s.fit === 'tight' ? ', folga apertada' : ''}`}
+                          aria-label={
+                            fullDay
+                              ? 'Dia inteiro reservado pra você'
+                              : `${s.time}${s.fit === 'recommended' ? ', recomendado' : s.fit === 'tight' ? ', folga apertada' : ''}`
+                          }
                           onClick={() => {
                             setTime(s.time)
                             setTakenNotice(false)
                           }}
                         >
-                          {s.time}
+                          {fullDay ? 'Dia inteiro' : s.time}
+                          {fullDay && <small>Só pra você</small>}
                           {s.fit === 'recommended' && <small>Recomendado</small>}
                           {s.fit === 'tight' && <small>Apertado</small>}
                         </button>
@@ -813,29 +1025,118 @@ export function BookingFlow({
                     />
                     {fieldErr('email')}
                   </div>
-                  <div className="app-field-group is-wide">
-                    <label htmlFor="b-look">Referência de look e tipo de pele (opcional)</label>
-                    <textarea
-                      id="b-look"
+                  <fieldset className="app-fieldset is-wide app-about">
+                    <legend>Me conta um pouquinho de você</legend>
+                  </fieldset>
+                  <div className="app-field-group">
+                    <label htmlFor="b-preferredName">Como você quer ser chamada?</label>
+                    <input
+                      id="b-preferredName"
                       className="app-field"
-                      rows={3}
-                      maxLength={1000}
-                      placeholder="Ex.: pele mista, make iluminada com olho marcado"
-                      value={lookNotes}
-                      onChange={(e) => setLookNotes(e.target.value)}
+                      autoComplete="nickname"
+                      maxLength={60}
+                      value={preferredName}
+                      onChange={(e) => setPreferredName(e.target.value)}
                     />
                   </div>
-                  <div className="app-field-group is-wide">
-                    <label htmlFor="b-allergy">Alergias ou sensibilidades (opcional)</label>
-                    <textarea
-                      id="b-allergy"
+                  <div className="app-field-group">
+                    <label htmlFor="b-age">Sua idade?</label>
+                    <input
+                      id="b-age"
                       className="app-field"
-                      rows={2}
-                      maxLength={1000}
-                      value={allergyNotes}
-                      onChange={(e) => setAllergyNotes(e.target.value)}
+                      inputMode="numeric"
+                      maxLength={3}
+                      value={age}
+                      onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                      {...invalid('age')}
                     />
-                    {allergyNotes.trim() && (
+                    {fieldErr('age')}
+                  </div>
+                  <fieldset
+                    className="app-choice-group is-wide"
+                    {...(errors.skinType ? { 'aria-describedby': 'b-skinType-erro' } : {})}
+                  >
+                    <legend>Qual seu tipo de pele?</legend>
+                    <div className="app-chips">
+                      {SKIN_TYPES.map((t, i) => (
+                        <label key={t} className="app-chip">
+                          <input
+                            {...(i === 0 ? { id: 'b-skinType' } : {})}
+                            type="radio"
+                            name="b-skin"
+                            checked={skinType === t}
+                            onChange={() => setSkinType(t)}
+                          />
+                          <span>{t}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {fieldErr('skinType')}
+                  </fieldset>
+                  <fieldset className="app-choice-group is-wide">
+                    <legend>
+                      Você tem alguma marca na pele? <small>(marque quantas quiser)</small>
+                    </legend>
+                    <div className="app-chips">
+                      {SKIN_MARKS.map((m) => (
+                        <label key={m} className="app-chip">
+                          <input
+                            type="checkbox"
+                            checked={skinMarks.includes(m)}
+                            onChange={(e) =>
+                              setSkinMarks((cur) =>
+                                e.target.checked ? [...cur, m] : cur.filter((x) => x !== m),
+                              )
+                            }
+                          />
+                          <span>{m}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset
+                    className="app-choice-group is-wide"
+                    {...(errors.hasAllergy ? { 'aria-describedby': 'b-hasAllergy-erro' } : {})}
+                  >
+                    <legend>Você tem algum tipo de alergia?</legend>
+                    <div className="app-chips">
+                      {(
+                        [
+                          ['sim', 'sim'],
+                          ['nao', 'não'],
+                        ] as const
+                      ).map(([value, label], i) => (
+                        <label key={value} className="app-chip">
+                          <input
+                            {...(i === 0 ? { id: 'b-hasAllergy' } : {})}
+                            type="radio"
+                            name="b-allergy-yn"
+                            checked={hasAllergy === value}
+                            onChange={() => setHasAllergy(value)}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {fieldErr('hasAllergy')}
+                  </fieldset>
+                  {hasAllergy === 'sim' && (
+                    <div className="app-field-group is-wide">
+                      <label htmlFor="b-allergyNotes">Quais são?</label>
+                      <textarea
+                        id="b-allergyNotes"
+                        className="app-field"
+                        rows={2}
+                        maxLength={1000}
+                        value={allergyNotes}
+                        onChange={(e) => setAllergyNotes(e.target.value)}
+                        {...invalid('allergyNotes')}
+                      />
+                      {fieldErr('allergyNotes')}
+                    </div>
+                  )}
+                  {needsConsent && (
+                    <div className="app-field-group is-wide">
                       <label className="app-check">
                         <input
                           id="b-allergyConsent"
@@ -845,14 +1146,18 @@ export function BookingFlow({
                           {...invalid('allergyConsent')}
                         />
                         <span>
-                          Autorizo a Luísa a registrar essas informações de saúde, só para cuidar da
-                          minha pele no atendimento. Elas são guardadas protegidas e apagadas 30
-                          dias depois.
+                          Autorizo a Luísa a registrar essas informações sobre a minha pele e saúde,
+                          só para cuidar de mim no atendimento. Elas são guardadas protegidas e
+                          apagadas 30 dias depois.
                         </span>
                       </label>
-                    )}
-                    {fieldErr('allergyConsent')}
-                  </div>
+                      {fieldErr('allergyConsent')}
+                    </div>
+                  )}
+                  <p className="app-about-thanks is-wide">
+                    Adorei saber mais sobre você! Essas perguntas me ajudarão a preparar um
+                    atendimento exclusivo e personalizado pra você.
+                  </p>
                 </div>
               </div>
               {summary}
@@ -891,10 +1196,36 @@ export function BookingFlow({
                   {[
                     {
                       k: 'Serviço',
-                      v: `${service.name} · ${formatDuration(service.durationMin)}`,
+                      v: `${serviceLabel} · ${fullDay ? 'dia inteiro' : formatDuration(service.durationMin)}`,
                       to: 1,
                     },
-                    { k: 'Data e horário', v: `${formatDateLong(date)}, às ${time}`, to: 3 },
+                    ...(occasion
+                      ? [
+                          {
+                            k: 'Ocasião',
+                            v: `${occasion.name}${occasionRole ? ` · ${occasionRole}` : ''}`,
+                            to: 1,
+                          },
+                        ]
+                      : []),
+                    ...(trialAllowed
+                      ? [
+                          {
+                            k: 'Teste prévio',
+                            v: trialRequested
+                              ? 'Sim, a Luísa combina com você pelo WhatsApp'
+                              : 'Não',
+                            to: 1,
+                          },
+                        ]
+                      : []),
+                    {
+                      k: 'Data e horário',
+                      v: fullDay
+                        ? `${formatDateLong(date)}, dia inteiro reservado pra você`
+                        : `${formatDateLong(date)}, às ${time}`,
+                      to: 3,
+                    },
                     {
                       k: 'Evento',
                       v: `Começa às ${eventStart} · ${eventDurationLabel(eventDuration).toLowerCase()}`,
@@ -928,7 +1259,7 @@ export function BookingFlow({
                   <dl>
                     <div>
                       <dt>Maquiagem</dt>
-                      <dd>{formatMoney(service.priceCents)}</dd>
+                      <dd>{formatMoney(priceCents)}</dd>
                     </div>
                     <div>
                       <dt>Deslocamento</dt>
@@ -974,7 +1305,11 @@ export function BookingFlow({
             </button>
           ) : (
             <span className="app-bar-hint hidden tablet:inline">
-              {service ? `${service.name} selecionada` : 'Selecione um serviço para continuar'}
+              {!service
+                ? 'Selecione um serviço para continuar'
+                : choiceComplete
+                  ? `${serviceLabel} selecionado`
+                  : 'Complete as escolhas acima para continuar'}
             </span>
           )}
           <button

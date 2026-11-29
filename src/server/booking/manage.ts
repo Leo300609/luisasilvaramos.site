@@ -39,6 +39,11 @@ export type ClientBookingView = {
   /** Whether the client may still cancel/reschedule online (policy window). */
   canChange: boolean
   changeDeadline: string
+  /** Whole day reserved (Noiva, o grande dia). */
+  fullDay: boolean
+  occasion: string | null
+  occasionRole: string | null
+  trialRequested: boolean
 }
 
 export async function getClientBooking(
@@ -81,6 +86,10 @@ export async function getClientBooking(
     customer: { name: c.name, phone: c.phoneE164, email: c.email },
     canChange: ['pendente', 'confirmado'].includes(b.status) && deps.now < deadline,
     changeDeadline: deadline.toISOString(),
+    fullDay: b.fullDay,
+    occasion: b.occasion,
+    occasionRole: b.occasionRole,
+    trialRequested: b.trialRequested,
   }
 }
 
@@ -140,6 +149,7 @@ export async function slotsForReschedule(
     durationMin: b.durationMin,
     travel: { toMin: b.travelToMin, backMin: b.travelBackMin },
     excludeBookingId: bookingId,
+    fullDay: b.fullDay,
     // The event moves with the booking only if it is on the same day; otherwise no rule.
     ...(b.eventStartsAt && instantToLocal(b.eventStartsAt).date === date
       ? { eventStart: minutesToTime(instantToLocal(b.eventStartsAt).minutes) }
@@ -170,6 +180,7 @@ export async function rescheduleByClient(
           durationMin: b.durationMin,
           travel: { toMin: b.travelToMin, backMin: b.travelBackMin },
           excludeBookingId: b.id,
+          fullDay: b.fullDay,
           ...(target.eventStart ? { eventStart: target.eventStart } : {}),
         },
         config,

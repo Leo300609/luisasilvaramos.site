@@ -61,13 +61,14 @@ test('agendamento completo: 5 passos → Minha agenda → .ics → cancelar', as
 
 test('duas clientes no mesmo horário: a segunda vê "acabou de ser reservado" e mantém os dados', async ({
   browser,
-}) => {
+}, info) => {
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
-  // A full working day (index 2) so the second client still has other times left.
+  // An empty working day, one per project, so the second client still has other times left
+  // (a 2h make-up leaves only a few slots per day).
   for (const page of [a, b]) {
     await chooseServiceAndPlace(page)
-    await chooseFirstSlot(page, 2)
+    await chooseFirstSlot(page, info.project.name === 'desktop' ? 2 : 7)
   }
   const whoA = await fillData(a)
   const whoB = await fillData(b)
@@ -111,24 +112,74 @@ test('erros: CEP não encontrado, fora da região e validação dos dados', asyn
   await expect(page.getByLabel('Nome completo')).toBeFocused()
   await expect(page.getByText('Informe um WhatsApp válido com DDD.')).toBeVisible()
   await expect(page.getByText('Informe um e-mail válido, como nome@email.com.')).toBeVisible()
+  await expect(page.getByText('Escolha o seu tipo de pele')).toBeVisible()
+  await expect(page.getByText('Conte pra gente se você tem alguma alergia.')).toBeVisible()
 
-  await page.getByLabel('Alergias ou sensibilidades (opcional)').fill('látex')
+  await page.getByRole('radio', { name: 'sim', exact: true }).check()
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByText('Para registrar alergias, marque a autorização acima.')).toBeVisible()
+  await expect(page.getByText('Conte quais são as suas alergias.')).toBeVisible()
+  await page.getByLabel('Quais são?').fill('látex')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await expect(
+    page.getByText('Para registrar essas informações, marque a autorização acima.'),
+  ).toBeVisible()
 })
 
 test('serviço pré-selecionado pelo card do site e acessibilidade do passo 1', async ({ page }) => {
   // Measure contrast on the final colours, not mid entrance animation.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/agendar?servico=noiva')
-  await expect(page.getByRole('radio', { name: /Maquiagem para Noivas/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
+  await expect(page.getByRole('radio', { name: /^Noiva/ })).toHaveAttribute('aria-checked', 'true')
+  // Noiva has priced options: nothing continues until one is chosen.
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+  await page.getByLabel(/O grande dia/).check()
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled()
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()
   expect(results.violations).toEqual([])
+})
+
+test('ocasiões com "quem é você" e a noiva no grande dia (dia inteiro reservado)', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/agendar')
+  await page.getByRole('radio', { name: /^Eventos e Festas/ }).click()
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+  await page.getByLabel('Formatura', { exact: true }).check()
+  await expect(page.getByText('Marcante e fotogênica para comemorar')).toBeVisible()
+  await expect(page.getByLabel(/teste prévio/)).toBeVisible()
+  await page.getByLabel('Casamento', { exact: true }).check()
+  await expect(page.getByLabel(/teste prévio/)).toBeHidden()
+  await page.getByLabel('madrinha').check()
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze()
+  expect(results.violations).toEqual([])
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled()
+
+  // Noiva, o grande dia: one "slot" for the whole day.
+  await page.getByRole('radio', { name: /^Noiva/ }).click()
+  await page.getByLabel(/O grande dia/).check()
+  await page.getByLabel(/teste prévio/).check()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await expect(page.getByText('Passo 2 de 5 · Noiva · O grande dia')).toBeVisible()
+  await page.getByLabel('Horário de início do evento').fill('17:00')
+  await page.getByLabel('Quanto tempo dura o evento').selectOption('mais_6h')
+  await page.getByLabel('CEP').fill('01310-100')
+  await page.getByLabel('Número', { exact: true }).fill('100')
+  await page.getByRole('button', { name: 'Calcular deslocamento' }).click()
+  const slot = await chooseFirstSlot(page, info.project.name === 'desktop' ? 30 : 34)
+  expect(slot).toBe('Dia i')
+  await fillData(page)
+  await expect(page.getByText(/dia inteiro reservado pra você/)).toBeVisible()
+  await expect(page.getByText('Sim, a Luísa combina com você pelo WhatsApp')).toBeVisible()
+  await page.getByLabel(/Li e aceito a política de cancelamento/).check()
+  await page.getByRole('button', { name: 'Confirmar agendamento' }).click()
+  await expect(page).toHaveURL(/minha-agenda\?novo=1$/)
+  await expect(page.locator('.app-big-time')).toHaveText('Dia inteiro')
+  await expect(page.locator('.app-eyebrow', { hasText: 'Noiva · O grande dia' })).toBeVisible()
 })
 
 test('Minha agenda sem link mostra a orientação, e link inválido também', async ({ browser }) => {

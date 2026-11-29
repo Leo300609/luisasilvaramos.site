@@ -1,6 +1,6 @@
 /**
- * Development seed: the four services from the design (values are suggestions,
- * TODO(Leo): confirm with the Luísa) and, with --demo, example bookings.
+ * Development seed: the service catalog defined by the Luísa (Nov 2026) and,
+ * with --demo, example bookings.
  *   npm run db:seed            → services only (safe to run in production)
  *   npm run db:seed -- --demo  → also fake bookings (NEVER in production)
  */
@@ -23,39 +23,56 @@ const db = createDatabase(url, 2)
 const SERVICES = [
   {
     slug: 'social',
-    name: 'Maquiagem Social',
+    name: 'Social',
     category: 'Social',
-    durationMin: 60,
-    priceCents: 20000,
+    durationMin: 120,
+    priceCents: 10000,
     sortOrder: 1,
-    description: 'Aniversários, jantares e encontros. Elegante e confortável.',
-  },
-  {
-    slug: 'noiva',
-    name: 'Maquiagem para Noivas',
-    category: 'Noiva',
-    durationMin: 150,
-    priceCents: 75000,
-    sortOrder: 2,
-    description: 'À prova de emoção, do altar à pista.',
-  },
-  {
-    slug: 'formatura',
-    name: 'Maquiagem para Formaturas',
-    category: 'Formatura',
-    durationMin: 90,
-    priceCents: 25000,
-    sortOrder: 3,
-    description: 'Marcante e fotogênica para celebrar a sua conquista.',
+    description: 'O evento pode ser simples, mas sua beleza sempre em 1º lugar.',
+    includes: ['aniversários', 'confraternizações', 'palestras', 'sessão de fotos'],
   },
   {
     slug: 'eventos',
-    name: 'Maquiagem para Eventos e Festas',
+    name: 'Eventos e Festas',
     category: 'Eventos e Festas',
-    durationMin: 75,
-    priceCents: 22000,
-    sortOrder: 4,
-    description: 'Casamentos, festas e ocasiões especiais.',
+    durationMin: 120,
+    priceCents: 28000,
+    sortOrder: 2,
+    description: 'Casamentos, formaturas e aniversários: escolha a sua ocasião.',
+    occasions: [
+      {
+        name: 'Casamento',
+        tagline: 'Resistente para aguentar fortes emoções.',
+        trialOptional: false,
+        roles: ['parente (mãe, irmã, avó, etc.)', 'madrinha', 'convidada'],
+      },
+      {
+        name: 'Formatura',
+        tagline: 'Marcante e fotogênica para comemorar mais uma conquista.',
+        trialOptional: true,
+        roles: ['formanda', 'parente (mãe, irmã, avó, etc.)', 'amiga'],
+      },
+      {
+        name: 'Aniversários',
+        tagline: 'Sua super festa merece uma super make.',
+        trialOptional: true,
+        roles: ['debutante/aniversariante', 'parente (mãe, irmã, avó, etc.)', 'convidada'],
+      },
+    ],
+  },
+  {
+    slug: 'noiva',
+    name: 'Noiva',
+    category: 'Noiva',
+    durationMin: 120,
+    priceCents: 10000,
+    sortOrder: 3,
+    description: 'Do altar à festa, radiante pra viver o seu grande dia.',
+    trialOptional: true,
+    options: [
+      { label: 'Pré-wedding', priceCents: 10000, fullDay: false },
+      { label: 'O grande dia', priceCents: 50000, fullDay: true },
+    ],
   },
 ]
 
@@ -91,10 +108,22 @@ try {
       return i
     }
     const plan = [
-      { date: d1, time: '09:00', slug: 'social', event: '19:00' },
-      { date: d1, time: '14:00', slug: 'formatura', event: '20:00' },
-      { date: d2, time: '09:00', slug: 'noiva', event: '17:00' },
-      { date: d2, time: '15:00', slug: 'eventos', event: '19:30' },
+      { date: d1, time: '09:00', slug: 'social', event: '19:00', choice: {} },
+      {
+        date: d1,
+        time: '14:00',
+        slug: 'eventos',
+        event: '20:00',
+        choice: { occasion: 'Formatura', occasionRole: 'formanda' },
+      },
+      { date: d2, time: '09:00', slug: 'noiva', event: '17:00', choice: { optionIndex: 0 } },
+      {
+        date: d2,
+        time: '15:00',
+        slug: 'eventos',
+        event: '19:30',
+        choice: { occasion: 'Casamento', occasionRole: 'madrinha' },
+      },
     ]
     let n = 0
     for (const item of plan) {
@@ -105,6 +134,7 @@ try {
           {
             idempotencyKey: `demo-seed-${item.date}-${item.time}-${item.slug}`,
             serviceId: bySlug[item.slug]!,
+            ...item.choice,
             date: item.date,
             time: item.time,
             eventStart: item.event,

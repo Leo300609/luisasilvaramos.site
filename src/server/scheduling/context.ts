@@ -108,6 +108,7 @@ export type DayQuery = {
   travel: Travel
   eventStart?: string
   excludeBookingId?: string
+  fullDay?: boolean
 }
 
 /** Slots for one day, reading rules and occupancy from the database. */
@@ -131,6 +132,7 @@ export async function getDaySlots(db: Db, query: DayQuery, config?: SchedulingCo
     busy,
     travel: query.travel,
     ...(query.eventStart ? { eventStart: query.eventStart } : {}),
+    ...(query.fullDay ? { fullDay: true } : {}),
   })
 }
 
@@ -162,6 +164,7 @@ export async function findNextAvailableDays(
       blocks,
       busy,
       travel: query.travel,
+      ...(query.fullDay ? { fullDay: true } : {}),
     })
     if (slots.length) found.push({ date, slots })
   }
@@ -171,7 +174,14 @@ export async function findNextAvailableDays(
 /** For the calendar: which days of a month have at least one slot. */
 export async function getMonthAvailability(
   db: Db,
-  query: { month: string; now: Date; durationMin: number; travel: Travel; eventStart?: string },
+  query: {
+    month: string
+    now: Date
+    durationMin: number
+    travel: Travel
+    eventStart?: string
+    fullDay?: boolean
+  },
 ): Promise<Record<LocalDate, number>> {
   const cfg = await loadConfig(db)
   const hours = await loadHours(db)
@@ -194,6 +204,7 @@ export async function getMonthAvailability(
       busy,
       travel: query.travel,
       ...(query.eventStart ? { eventStart: query.eventStart } : {}),
+      ...(query.fullDay ? { fullDay: true } : {}),
     }).length
   }
   return out

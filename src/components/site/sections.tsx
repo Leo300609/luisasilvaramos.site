@@ -233,6 +233,11 @@ export function Services() {
               </span>
               <h3>{service.title}</h3>
               <p>{service.description}</p>
+              <ul className="lsr-card-list">
+                {service.details.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
               <Link
                 href={{ pathname: '/agendar', query: { servico: service.slug } }}
                 className="lsr-link"

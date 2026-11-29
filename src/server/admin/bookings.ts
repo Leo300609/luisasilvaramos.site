@@ -5,6 +5,7 @@
  */
 import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 
+import { profileSchema, type ClientProfile } from '../../lib/service-catalog'
 import { decryptField, type KeyRing } from '../crypto/fields'
 import * as schema from '../db/schema'
 import { audit } from '../auth/audit'
@@ -128,6 +129,11 @@ export type AdminBookingDetail = AdminBookingRow & {
   lookNotes: string | null
   allergyNotes: string | null
   internalNotes: string
+  fullDay: boolean
+  occasion: string | null
+  occasionRole: string | null
+  trialRequested: boolean
+  profile: ClientProfile | null
   cancelReason: string | null
   source: string
   createdAt: string
@@ -180,12 +186,27 @@ export async function getAdminBooking(
     lookNotes: dec(b.lookNotesEnc, 'look_notes'),
     allergyNotes: dec(b.allergyNotesEnc, 'allergy_notes'),
     internalNotes: dec(b.internalNotesEnc, 'internal_notes') ?? '',
+    fullDay: b.fullDay,
+    occasion: b.occasion,
+    occasionRole: b.occasionRole,
+    trialRequested: b.trialRequested,
+    profile: readProfile(dec(b.profileEnc, 'profile')),
     cancelReason: b.cancelReason,
     source: b.source,
     expiresAt: b.expiresAt?.toISOString() ?? null,
     startsAt: b.startsAt.toISOString(),
     createdAt: b.createdAt.toISOString(),
     events: events.map((e) => ({ type: e.type, actor: e.actor, at: e.createdAt.toISOString() })),
+  }
+}
+
+function readProfile(json: string | null): ClientProfile | null {
+  if (!json) return null
+  try {
+    const parsed = profileSchema.safeParse(JSON.parse(json))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
   }
 }
 

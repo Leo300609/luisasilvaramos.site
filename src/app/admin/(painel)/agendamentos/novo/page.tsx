@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { requireAdmin } from '@/server/admin/session'
+import { readOptions } from '@/lib/service-catalog'
 import { getDb } from '@/server/db/client'
 import * as schema from '@/server/db/schema'
 import { todayLocal } from '@/server/scheduling/time'
@@ -19,7 +20,12 @@ export default async function NewBookingPage({
   await requireAdmin()
   const params = await searchParams
   const services = await getDb()
-    .select({ id: schema.services.id, name: schema.services.name, active: schema.services.active })
+    .select({
+      id: schema.services.id,
+      name: schema.services.name,
+      active: schema.services.active,
+      options: schema.services.options,
+    })
     .from(schema.services)
     .orderBy(asc(schema.services.sortOrder), asc(schema.services.name))
   const date =
@@ -35,7 +41,11 @@ export default async function NewBookingPage({
         marcar fora do horário de atendimento, mas nunca por cima de outro atendimento ou de um
         bloqueio.
       </p>
-      <NewBookingForm services={services} date={date} time={time} />
+      <NewBookingForm
+        services={services.map((s) => ({ ...s, options: readOptions(s.options) }))}
+        date={date}
+        time={time}
+      />
     </div>
   )
 }

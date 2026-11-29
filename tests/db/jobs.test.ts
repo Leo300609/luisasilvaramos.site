@@ -78,18 +78,24 @@ describe('hourly job', () => {
     expect(all).toHaveLength(1)
   })
 
-  it('erases allergy notes 30 days after the appointment', async () => {
+  it('erases allergy notes and the skin profile 30 days after the appointment', async () => {
     const { id } = await createBooking(
       db,
-      bookingInput({ allergyNotes: 'Látex', allergyConsent: true }),
+      bookingInput({
+        allergyNotes: 'Látex',
+        allergyConsent: true,
+        profile: { skinType: 'mista', skinMarks: ['melasma'], hasAllergy: true },
+      }),
       { now: NOW, keyRing },
     )
     await run(localToInstant('2026-12-30', 12 * 60))
     let [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
     expect(b!.allergyNotesEnc).not.toBeNull()
+    expect(b!.profileEnc).not.toBeNull()
     const { report } = await run(localToInstant('2027-01-20', 12 * 60))
     ;[b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
     expect(b!.allergyNotesEnc).toBeNull()
+    expect(b!.profileEnc).toBeNull()
     expect(report.allergiesErased).toBe(1)
   })
 

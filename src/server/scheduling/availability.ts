@@ -64,6 +64,26 @@ export type DayInput = {
   travel: Travel
   /** Event start, local 'HH:MM' on the same date. Without it, no event rule applies. */
   eventStart?: string
+  /**
+   * The whole day is reserved (Noiva, o grande dia): one "slot" from local
+   * midnight to midnight, only on an open day with nothing else booked or blocked.
+   */
+  fullDay?: boolean
+}
+
+/** The single slot of a whole-day booking, or none. Time is '00:00' by convention. */
+function fullDaySlot(input: DayInput): Slot[] {
+  const { date, now, rules, hours } = input
+  const day: Interval = {
+    start: localToInstant(date, 0),
+    end: localToInstant(addDays(date, 1), 0),
+  }
+  // The day must still be bookable with the usual notice, counted from opening time.
+  const opening = localToInstant(date, timeToMinutes(hours?.opensAt ?? '00:00'))
+  if (opening < addMinutes(now, rules.minNoticeHours * 60)) return []
+  if (input.blocks.some((block) => overlaps(day, block))) return []
+  if (input.busy.some((busy) => overlaps(day, busy))) return []
+  return [{ start: day.start, end: day.end, time: '00:00', fit: 'ok' }]
 }
 
 const overlaps = (a: Interval, b: Interval) => a.start < b.end && b.start < a.end
@@ -105,6 +125,7 @@ export function computeDaySlots(input: DayInput): Slot[] {
   const today = todayLocal(now)
   const daysAhead = diffDays(today, date)
   if (daysAhead < 0 || daysAhead > rules.horizonDays) return []
+  if (input.fullDay) return fullDaySlot(input)
 
   const opens = timeToMinutes(hours.opensAt)
   const closes = timeToMinutes(hours.closesAt)

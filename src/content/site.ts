@@ -8,42 +8,40 @@
  */
 
 export type ServiceCard = {
-  slug: 'social' | 'noiva' | 'formatura' | 'eventos'
+  slug: 'social' | 'noiva' | 'eventos'
   number: string
   title: string
   description: string
-  icon: 'social' | 'noiva' | 'formatura' | 'eventos'
+  /** Short list under the description (occasions, options). */
+  details: readonly string[]
+  icon: 'social' | 'noiva' | 'eventos'
 }
 
+/** The catalog defined by the Luísa (Nov 2026); prices live in the panel. */
 export const SERVICES: readonly ServiceCard[] = [
   {
     slug: 'social',
     number: '01',
-    title: 'Maquiagem Social',
-    description:
-      'Para aniversários, jantares e encontros: uma make elegante que realça seus traços.',
+    title: 'Social',
+    description: 'O evento pode ser simples, mas sua beleza sempre em 1º lugar.',
+    details: ['aniversários', 'confraternizações', 'palestras', 'sessão de fotos'],
     icon: 'social',
   },
   {
-    slug: 'noiva',
-    number: '02',
-    title: 'Maquiagem para Noivas',
-    description: 'Teste prévio e make à prova de emoção, para você brilhar do altar à pista.',
-    icon: 'noiva',
-  },
-  {
-    slug: 'formatura',
-    number: '03',
-    title: 'Maquiagem para Formaturas',
-    description: 'Make marcante e fotogênica para celebrar a sua conquista com estilo.',
-    icon: 'formatura',
-  },
-  {
     slug: 'eventos',
-    number: '04',
-    title: 'Maquiagem para Eventos e Festas',
-    description: 'Do casamento da amiga à festa de fim de ano: pronta para qualquer ocasião.',
+    number: '02',
+    title: 'Eventos e Festas',
+    description: 'Casamento, formatura ou aniversário: uma make pensada para a sua ocasião.',
+    details: ['casamento', 'formatura', 'aniversários'],
     icon: 'eventos',
+  },
+  {
+    slug: 'noiva',
+    number: '03',
+    title: 'Noiva',
+    description: 'Do altar à festa, radiante pra viver o seu grande dia.',
+    details: ['pré-wedding', 'o grande dia', 'com teste prévio opcional'],
+    icon: 'noiva',
   },
 ]
 

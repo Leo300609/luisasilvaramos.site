@@ -80,6 +80,17 @@ export const services = pgTable(
     durationMin: integer('duration_min').notNull(),
     priceCents: integer('price_cents').notNull(),
     description: text('description').notNull().default(''),
+    /** Bullet list shown on the card ("aniversários", "palestras"…). */
+    includes: text('includes')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** The client may ask for a trial make-up (arranged by WhatsApp). */
+    trialOptional: boolean('trial_optional').notNull().default(false),
+    /** Tabs (Casamento, Formatura…) with "who are you" choices: ServiceOccasion[]. */
+    occasions: jsonb('occasions').notNull().default([]),
+    /** Priced options (Pré-wedding, O grande dia): ServiceOption[]. Empty = use price_cents. */
+    options: jsonb('options').notNull().default([]),
     active: boolean('active').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,
@@ -225,6 +236,14 @@ export const bookings = pgTable(
     complementEnc: text('complement_enc'),
     lookNotesEnc: text('look_notes_enc'),
     allergyNotesEnc: text('allergy_notes_enc'),
+    /** "Me conta um pouquinho de você" (ClientProfile JSON). Health data: erased with allergies. */
+    profileEnc: text('profile_enc'),
+    optionLabel: text('option_label'),
+    occasion: text('occasion'),
+    occasionRole: text('occasion_role'),
+    trialRequested: boolean('trial_requested').notNull().default(false),
+    /** Whole day reserved (Noiva, o grande dia): occupies local midnight to midnight. */
+    fullDay: boolean('full_day').notNull().default(false),
     internalNotesEnc: text('internal_notes_enc'),
     paymentMethod: paymentMethod('payment_method'),
     paymentStatus: paymentStatus('payment_status').notNull().default('pendente'),

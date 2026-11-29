@@ -144,9 +144,20 @@ export default async function BookingDetailPage({
             </div>
             <div>
               <dt>Horário</dt>
-              <dd>
-                {b.time} às {b.endTime}
-              </dd>
+              <dd>{b.fullDay ? 'Dia inteiro reservado' : `${b.time} às ${b.endTime}`}</dd>
+            </div>
+            {b.occasion && (
+              <div>
+                <dt>Ocasião</dt>
+                <dd>
+                  {b.occasion}
+                  {b.occasionRole ? ` · ${b.occasionRole}` : ''}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Teste prévio</dt>
+              <dd>{b.trialRequested ? 'Sim, combinar pelo WhatsApp' : 'Não'}</dd>
             </div>
             <div>
               <dt>Evento</dt>
@@ -199,6 +210,39 @@ export default async function BookingDetailPage({
             </div>
           </div>
 
+          {b.profile && (
+            <section className="adm-block" aria-labelledby="dt-profile">
+              <h3 id="dt-profile" className="adm-label">
+                Sobre a cliente
+              </h3>
+              <dl className="adm-info">
+                {b.profile.preferredName && (
+                  <div>
+                    <dt>Quer ser chamada de</dt>
+                    <dd>{b.profile.preferredName}</dd>
+                  </div>
+                )}
+                {b.profile.age && (
+                  <div>
+                    <dt>Idade</dt>
+                    <dd>{b.profile.age} anos</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Tipo de pele</dt>
+                  <dd>{b.profile.skinType}</dd>
+                </div>
+                <div>
+                  <dt>Marcas na pele</dt>
+                  <dd>{b.profile.skinMarks.length ? b.profile.skinMarks.join(', ') : 'nenhuma'}</dd>
+                </div>
+                <div>
+                  <dt>Alergia</dt>
+                  <dd>{b.profile.hasAllergy ? 'sim' : 'não'}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
           {b.lookNotes && (
             <section className="adm-block" aria-labelledby="dt-look">
               <h3 id="dt-look" className="adm-label">

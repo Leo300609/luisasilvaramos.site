@@ -173,7 +173,7 @@ test('painel: login, 2FA no primeiro acesso, confirmar e recusar pedidos', async
   // Manual booking (phone-only client), then reschedule and cancel it.
   await page.goto('/admin/agendamentos/novo')
   expect((await axe(page)).violations).toEqual([])
-  await page.getByRole('combobox', { name: /^Serviço/ }).selectOption({ label: 'Maquiagem Social' })
+  await page.getByRole('combobox', { name: /^Serviço/ }).selectOption({ label: 'Social' })
   await page
     .getByLabel('Data', { exact: true })
     .fill(info.project.name === 'desktop' ? '2027-03-11' : '2027-03-12')

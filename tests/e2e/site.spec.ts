@@ -16,7 +16,7 @@ test.describe('Site público', () => {
       /Vamos deixar você inesquecível/i,
       /Vamos conversar/i,
     ])
-    await expect(page.getByRole('article')).toHaveCount(4)
+    await expect(page.getByRole('article')).toHaveCount(3) // Social, Eventos e Festas, Noiva
     await expect(page.getByText('Desenvolvido por')).toBeVisible()
     await expect(page.getByText('Leo Almeida Canto')).toBeVisible()
   })
@@ -138,7 +138,7 @@ test.describe('Site público', () => {
 
   test('cards de serviço levam ao agendamento com o serviço escolhido', async ({ page }) => {
     await page.goto('/#servicos')
-    await expect(page.getByRole('link', { name: 'Agendar Maquiagem para Noivas' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Agendar Noiva' })).toHaveAttribute(
       'href',
       '/agendar?servico=noiva',
     )

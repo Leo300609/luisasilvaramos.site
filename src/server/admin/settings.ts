@@ -2,6 +2,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
+import { occasionsSchema, optionsSchema } from '../../lib/service-catalog'
 import { decryptField, encryptField, type KeyRing } from '../crypto/fields'
 import * as schema from '../db/schema'
 import { audit } from '../auth/audit'
@@ -18,7 +19,14 @@ export const serviceSchema = z.object({
   category: z.string().trim().min(2).max(40),
   durationMin: z.coerce.number().int().min(15, 'Duração mínima: 15 min.').max(600),
   priceCents: z.coerce.number().int().min(0).max(10_000_000),
-  description: z.string().trim().max(300).default(''),
+  description: z.string().trim().max(600, 'A frase do cartão pode ter até 600 letras.').default(''),
+  includes: z
+    .array(z.string().trim().min(1).max(80, 'Cada item da lista pode ter até 80 letras.'))
+    .max(12, 'A lista pode ter até 12 itens.')
+    .default([]),
+  trialOptional: z.boolean().default(false),
+  occasions: occasionsSchema.default([]),
+  options: optionsSchema.default([]),
   active: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
 })

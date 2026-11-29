@@ -198,3 +198,35 @@ describe('event rule (ready 30 min before, recommended 60 min earlier)', () => {
     expect(t).toEqual(['08:00', '08:30']) // ends 09:00 / 09:30 = ready time
   })
 })
+
+describe('computeDaySlots: whole-day booking (Noiva, o grande dia)', () => {
+  const fullDay = (o: Partial<DayInput> = {}) => computeDaySlots(input({ fullDay: true, ...o }))
+
+  it('offers one slot from local midnight to midnight on a free open day', () => {
+    const slots = fullDay()
+    expect(slots).toHaveLength(1)
+    expect(slots[0]!.time).toBe('00:00')
+    expect(slots[0]!.start).toEqual(at('00:00'))
+    expect(slots[0]!.end).toEqual(at('00:00', '2026-12-16'))
+  })
+
+  it('is unavailable when anything else is booked or blocked that day', () => {
+    expect(fullDay({ busy: [{ start: at('17:00'), end: at('18:30') }] })).toEqual([])
+    expect(fullDay({ blocks: [{ start: at('08:00'), end: at('09:00') }] })).toEqual([])
+  })
+
+  it('ignores bookings on neighbouring days, lunch and the event rule', () => {
+    const slots = fullDay({
+      busy: [{ start: at('20:00', '2026-12-14'), end: at('00:00') }],
+      rules: { ...rules, lunchEnabled: true },
+      eventStart: '08:00',
+    })
+    expect(slots).toHaveLength(1)
+  })
+
+  it('respects closed days, the notice period and the horizon', () => {
+    expect(fullDay({ hours: { isOpen: false, opensAt: '08:00', closesAt: '19:00' } })).toEqual([])
+    expect(fullDay({ now: at('09:00', '2026-12-14') })).toEqual([])
+    expect(fullDay({ rules: { ...rules, horizonDays: 7 } })).toEqual([])
+  })
+})
