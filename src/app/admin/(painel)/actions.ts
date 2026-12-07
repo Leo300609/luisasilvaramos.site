@@ -16,6 +16,7 @@ import {
   deleteBlock,
   rescheduleFromPanel,
   saveInternalNotes,
+  setTravelFee,
   type AdminBookingInput,
 } from '@/server/admin/manage'
 import { anonymizeCustomer, saveCustomerNotes } from '@/server/admin/customers'
@@ -219,6 +220,24 @@ export async function notesAction(
   return { ok: 'Anotação salva.' }
 }
 
+export async function travelFeeAction(
+  bookingId: string,
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const deps = await actorDeps()
+  if (!id.safeParse(bookingId).success) return { error: 'Agendamento inválido.' }
+  const cents = parseMoney(form.get('fee'))
+  try {
+    await setTravelFee(getDb(), bookingId, cents, deps)
+  } catch (error) {
+    if (error instanceof BookingError) return { error: error.message }
+    throw error
+  }
+  revalidatePath(`/admin/agendamentos/${bookingId}`)
+  return { ok: 'Deslocamento registrado.' }
+}
+
 export async function createBlockAction(_prev: FormState, form: FormData): Promise<FormState> {
   const deps = await actorDeps()
   const allDay = form.get('allDay') === 'on'
@@ -418,11 +437,23 @@ export async function serviceAction(
         description: String(form.get('description') ?? ''),
         includes: lines(form.get('includes')),
         trialOptional: form.get('trialOptional') === 'on',
-        options: Array.from({ length: SERVICE_OPTION_ROWS }, (_, i) => ({
-          label: String(form.get(`opt-label-${i}`) ?? '').trim(),
-          priceCents: parseMoney(form.get(`opt-price-${i}`)),
-          fullDay: form.get(`opt-full-${i}`) === 'on',
-        })).filter((o) => o.label),
+        options: Array.from({ length: SERVICE_OPTION_ROWS }, (_, i) => {
+          const addon = String(form.get(`opt-addon-${i}`) ?? '').trim()
+          return {
+            label: String(form.get(`opt-label-${i}`) ?? '').trim(),
+            priceCents: parseMoney(form.get(`opt-price-${i}`)),
+            fullDay: form.get(`opt-full-${i}`) === 'on',
+            isPackage: form.get(`opt-package-${i}`) === 'on',
+            description: String(form.get(`opt-desc-${i}`) ?? '').trim(),
+            addon: addon
+              ? {
+                  label: addon,
+                  priceCents: parseMoney(form.get(`opt-addon-price-${i}`)),
+                  description: String(form.get(`opt-addon-desc-${i}`) ?? '').trim(),
+                }
+              : null,
+          }
+        }).filter((o) => o.label),
         occasions: Array.from({ length: SERVICE_OCCASION_ROWS }, (_, i) => ({
           name: String(form.get(`occ-name-${i}`) ?? '').trim(),
           tagline: String(form.get(`occ-tagline-${i}`) ?? '').trim(),
@@ -489,6 +520,7 @@ export async function rulesAction(_prev: FormState, form: FormData): Promise<For
         travelSafetyFactor: Number(
           String(form.get('travelSafetyFactor') ?? '1.3').replace(',', '.'),
         ),
+        travelFeeOnRequest: form.get('travelFeeOnRequest') === 'on',
       },
       deps,
     )

@@ -20,12 +20,12 @@ export async function chooseServiceAndPlace(page: Page, cep = '01310-100') {
   await page.getByLabel('Quanto tempo dura o evento').selectOption('4_6h')
   await page.getByLabel('CEP').fill(cep)
   await page.getByLabel('Número', { exact: true }).fill('100')
-  await page.getByRole('button', { name: 'Calcular deslocamento' }).click()
+  await page.getByRole('button', { name: 'Confirmar endereço' }).click()
 }
 
 /** dayIndex > 0 skips the first available days (online changes need 48 h of notice). */
 export async function chooseFirstSlot(page: Page, dayIndex = 0) {
-  await expect(page.getByText(/Deslocamento: R\$/)).toBeVisible()
+  await expect(page.getByText(/Deslocamento: (R\$|a consultar)/)).toBeVisible()
   await page.getByRole('button', { name: 'Continuar' }).click()
   const days = page.locator('.app-day:not([disabled])')
   // Wait for the month to load, then move forward until enough free days are listed.

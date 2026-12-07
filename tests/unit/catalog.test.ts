@@ -102,3 +102,58 @@ describe('catalog helpers', () => {
     expect(profileNeedsConsent({ skinMarks: [], hasAllergy: true })).toBe(true)
   })
 })
+
+describe('bride options: packages and the "retoque" add-on', () => {
+  const bride = {
+    ...base,
+    name: 'Noiva',
+    options: [
+      {
+        label: 'O grande dia',
+        priceCents: 50000,
+        fullDay: true,
+        isPackage: false,
+        description: '',
+        addon: { label: 'Retoque', priceCents: 15000, description: 'Fico na festa.' },
+      },
+      {
+        label: 'Pré-wedding + o grande dia',
+        priceCents: 55000,
+        fullDay: true,
+        isPackage: true,
+        description: '',
+        addon: null,
+      },
+    ],
+  }
+
+  it('the add-on adds its price and shows in the name', () => {
+    expect(resolveServiceChoice(bride, { optionIndex: 0, addon: true })).toMatchObject({
+      serviceName: 'Noiva · O grande dia + Retoque',
+      priceCents: 65000,
+      addonLabel: 'Retoque',
+      fullDay: true,
+    })
+    expect(resolveServiceChoice(bride, { optionIndex: 0 })).toMatchObject({
+      priceCents: 50000,
+      addonLabel: null,
+    })
+  })
+
+  it('refuses an add-on the option does not offer', () => {
+    expect(() => resolveServiceChoice(bride, { optionIndex: 1, addon: true })).toThrow(/adicional/)
+  })
+
+  it('old rows without the new fields still parse (defaults)', () => {
+    expect(readOptions([{ label: 'Pré-wedding', priceCents: 10000, fullDay: false }])).toEqual([
+      {
+        label: 'Pré-wedding',
+        priceCents: 10000,
+        fullDay: false,
+        isPackage: false,
+        description: '',
+        addon: null,
+      },
+    ])
+  })
+})

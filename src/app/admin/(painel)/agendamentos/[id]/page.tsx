@@ -11,7 +11,7 @@ import { getDb } from '@/server/db/client'
 import { getKeyRing } from '@/server/runtime'
 
 import { BookingActions } from './booking-actions'
-import { ManageActions, NotesForm } from './manage-actions'
+import { ManageActions, NotesForm, TravelFeeForm } from './manage-actions'
 
 export const metadata: Metadata = { title: 'Agendamento' }
 
@@ -26,6 +26,7 @@ const EVENT_LABEL: Record<string, string> = {
   cancelled_by_admin: 'Cancelado no painel',
   completed: 'Concluído',
   no_show: 'Cliente não compareceu',
+  travel_fee_set: 'Deslocamento registrado',
 }
 
 const CANCEL_LABEL: Record<string, string> = {
@@ -202,13 +203,19 @@ export default async function BookingDetailPage({
             </div>
             <div>
               <span className="adm-label">Deslocamento</span>
-              <span>{formatMoney(b.travelFeeCents)}</span>
+              <span>{b.travelFeeOnRequest ? 'A consultar' : formatMoney(b.travelFeeCents)}</span>
             </div>
             <div>
               <span className="adm-label">Total</span>
-              <span className="is-strong">{formatMoney(b.totalCents)}</span>
+              <span className="is-strong">
+                {formatMoney(b.totalCents)}
+                {b.travelFeeOnRequest ? ' + deslocamento' : ''}
+              </span>
             </div>
           </div>
+          {b.travelFeeOnRequest && ['pendente', 'confirmado'].includes(b.status) && (
+            <TravelFeeForm bookingId={b.id} estimateCents={b.travelFeeEstimateCents} />
+          )}
 
           {b.profile && (
             <section className="adm-block" aria-labelledby="dt-profile">

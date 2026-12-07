@@ -130,6 +130,9 @@ export type AdminBookingDetail = AdminBookingRow & {
   allergyNotes: string | null
   internalNotes: string
   fullDay: boolean
+  addonLabel: string | null
+  travelFeeOnRequest: boolean
+  travelFeeEstimateCents: number | null
   occasion: string | null
   occasionRole: string | null
   trialRequested: boolean
@@ -187,6 +190,9 @@ export async function getAdminBooking(
     allergyNotes: dec(b.allergyNotesEnc, 'allergy_notes'),
     internalNotes: dec(b.internalNotesEnc, 'internal_notes') ?? '',
     fullDay: b.fullDay,
+    addonLabel: b.addonLabel,
+    travelFeeOnRequest: b.travelFeeOnRequest,
+    travelFeeEstimateCents: b.travelFeeEstimateCents,
     occasion: b.occasion,
     occasionRole: b.occasionRole,
     trialRequested: b.trialRequested,

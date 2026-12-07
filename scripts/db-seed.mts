@@ -43,7 +43,7 @@ const SERVICES = [
       {
         name: 'Casamento',
         tagline: 'Resistente para aguentar fortes emoções.',
-        trialOptional: false,
+        trialOptional: true,
         roles: ['parente (mãe, irmã, avó, etc.)', 'madrinha', 'convidada'],
       },
       {

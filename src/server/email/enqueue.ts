@@ -44,7 +44,11 @@ export async function enqueueEmail(
       customerId: email.customerId ?? null,
       adminUserId: email.adminUserId ?? null,
       data: email.data ?? {},
-      ...(email.notBefore ? { nextAttemptAt: email.notBefore } : {}),
+      // Due from the caller's clock (createdAt), never from the database's: a row
+      // written "now" must be deliverable by a run that uses the same "now".
+      ...(email.notBefore || email.createdAt
+        ? { nextAttemptAt: email.notBefore ?? email.createdAt }
+        : {}),
       ...(email.createdAt ? { createdAt: email.createdAt } : {}),
     })
     .onConflictDoNothing({ target: schema.emailOutbox.dedupeKey })

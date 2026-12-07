@@ -148,6 +148,8 @@ export const scheduleSettings = pgTable(
     travelSafetyFactor: numeric('travel_safety_factor', { precision: 3, scale: 2 })
       .notNull()
       .default('1.30'),
+    /** Show the travel fee as "a consultar": the Luísa quotes it by WhatsApp (Dec 2026). */
+    travelFeeOnRequest: boolean('travel_fee_on_request').notNull().default(true),
     /** Luísa's departure address, encrypted (never shown publicly). */
     baseAddressEnc: text('base_address_enc'),
     /** Coordinates of the departure address, encrypted JSON {lat,lng} (reveals her home). */
@@ -244,6 +246,14 @@ export const bookings = pgTable(
     trialRequested: boolean('trial_requested').notNull().default(false),
     /** Whole day reserved (Noiva, o grande dia): occupies local midnight to midnight. */
     fullDay: boolean('full_day').notNull().default(false),
+    /** Optional extra chosen with the option (e.g. "Retoque"); its price is in price_cents. */
+    addonLabel: text('addon_label'),
+    /**
+     * The travel fee is quoted by the Luísa by WhatsApp ("a consultar"): travel_fee_cents
+     * stays 0 until she records the agreed amount; the site's estimate is kept apart.
+     */
+    travelFeeOnRequest: boolean('travel_fee_on_request').notNull().default(false),
+    travelFeeEstimateCents: integer('travel_fee_estimate_cents'),
     internalNotesEnc: text('internal_notes_enc'),
     paymentMethod: paymentMethod('payment_method'),
     paymentStatus: paymentStatus('payment_status').notNull().default('pendente'),

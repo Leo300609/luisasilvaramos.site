@@ -96,7 +96,14 @@ export function verifyQuote(token: string, secret: string, now: Date): SignedQuo
 }
 
 export type QuoteResult =
-  | { ok: true; quote: SignedQuote; token: string; address: AddressLookup }
+  | {
+      ok: true
+      quote: SignedQuote
+      token: string
+      address: AddressLookup
+      /** The Luísa quotes the fee by WhatsApp: show "a consultar", not the estimate. */
+      feeOnRequest: boolean
+    }
   | {
       ok: false
       reason: 'cep-not-found' | 'no-coordinates' | 'out-of-radius' | 'base-not-configured'
@@ -166,7 +173,13 @@ export async function quoteForAddress(
     distanceKm: travel.distanceKm,
     exp: deps.now.getTime() + 2 * 60 * 60 * 1000,
   }
-  return { ok: true, quote, token: signQuote(quote, deps.secret), address }
+  return {
+    ok: true,
+    quote,
+    token: signQuote(quote, deps.secret),
+    address,
+    feeOnRequest: config.travelFeeOnRequest,
+  }
 }
 
 async function loadBaseLocation(db: Db, keyRing: KeyRing): Promise<GeoPoint | null> {

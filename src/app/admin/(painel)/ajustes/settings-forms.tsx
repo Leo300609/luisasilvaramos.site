@@ -158,10 +158,10 @@ export function ServiceForm({ service }: { service: Service | null }) {
         {Array.from({ length: SERVICE_OPTION_ROWS }, (_, i) => {
           const o = options[i]
           return (
-            <div key={i} className="adm-form-row">
+            <div key={i} className="adm-form-block">
               <label className="adm-field">
                 <span>Opção {i + 1}</span>
-                <input name={`opt-label-${i}`} maxLength={40} defaultValue={o?.label} />
+                <input name={`opt-label-${i}`} maxLength={60} defaultValue={o?.label} />
               </label>
               <label className="adm-field">
                 <span>Preço (R$)</span>
@@ -172,13 +172,52 @@ export function ServiceForm({ service }: { service: Service | null }) {
                   defaultValue={o ? money(o.priceCents) : ''}
                 />
               </label>
+              <label className="adm-field is-wide">
+                <span>Descrição curta (opcional)</span>
+                <input
+                  name={`opt-desc-${i}`}
+                  maxLength={200}
+                  defaultValue={o?.description}
+                  placeholder="Ex.: A data do pré-wedding é combinada pelo WhatsApp"
+                />
+              </label>
               <label className="adm-check">
                 <input
                   type="checkbox"
                   name={`opt-full-${i}`}
                   defaultChecked={o?.fullDay ?? false}
                 />
-                Dia inteiro
+                Dia inteiro (reserva a sua agenda do dia todo)
+              </label>
+              <label className="adm-check">
+                <input
+                  type="checkbox"
+                  name={`opt-package-${i}`}
+                  defaultChecked={o?.isPackage ?? false}
+                />
+                É um pacote
+              </label>
+              <label className="adm-field">
+                <span>Adicional opcional (ex.: Retoque)</span>
+                <input name={`opt-addon-${i}`} maxLength={40} defaultValue={o?.addon?.label} />
+              </label>
+              <label className="adm-field">
+                <span>Preço do adicional (R$)</span>
+                <input
+                  name={`opt-addon-price-${i}`}
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  defaultValue={o?.addon ? money(o.addon.priceCents) : ''}
+                />
+              </label>
+              <label className="adm-field is-wide">
+                <span>Explicação do adicional</span>
+                <input
+                  name={`opt-addon-desc-${i}`}
+                  maxLength={200}
+                  defaultValue={o?.addon?.description}
+                  placeholder="Ex.: Fico na festa e retoco quando você quiser, quantas vezes quiser."
+                />
               </label>
             </div>
           )
@@ -424,6 +463,16 @@ export function RulesForm({ rules }: { rules: Rules }) {
       </fieldset>
       <fieldset className="adm-fieldset">
         <legend>Taxa de deslocamento</legend>
+        <label className="adm-check is-wide">
+          <input
+            type="checkbox"
+            name="travelFeeOnRequest"
+            defaultChecked={rules.travelFeeOnRequest as boolean}
+          />
+          Mostrar &quot;a consultar&quot; no site: você passa o valor do deslocamento pelo WhatsApp
+          e registra no agendamento. Desmarque para o site calcular e mostrar a taxa com os valores
+          abaixo.
+        </label>
         <label className="adm-field">
           <span>Taxa mínima (R$)</span>
           <input

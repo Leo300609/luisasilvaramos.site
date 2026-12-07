@@ -44,6 +44,8 @@ export type ClientBookingView = {
   occasion: string | null
   occasionRole: string | null
   trialRequested: boolean
+  /** Travel fee still to be agreed by WhatsApp ("a consultar"). */
+  travelFeeOnRequest: boolean
 }
 
 export async function getClientBooking(
@@ -90,6 +92,7 @@ export async function getClientBooking(
     occasion: b.occasion,
     occasionRole: b.occasionRole,
     trialRequested: b.trialRequested,
+    travelFeeOnRequest: b.travelFeeOnRequest,
   }
 }
 

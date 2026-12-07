@@ -100,11 +100,11 @@ test('erros: CEP não encontrado, fora da região e validação dos dados', asyn
   await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
 
   await page.getByLabel('CEP').fill('88888-888')
-  await page.getByRole('button', { name: 'Calcular deslocamento' }).click()
+  await page.getByRole('button', { name: 'Confirmar endereço' }).click()
   await expect(page.locator('.app-notice[role="alert"]')).toContainText('fora da região')
 
   await page.getByLabel('CEP').fill('01310-100')
-  await page.getByRole('button', { name: 'Calcular deslocamento' }).click()
+  await page.getByRole('button', { name: 'Confirmar endereço' }).click()
   await chooseFirstSlot(page)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()
@@ -151,7 +151,9 @@ test('ocasiões com "quem é você" e a noiva no grande dia (dia inteiro reserva
   await expect(page.getByText('Marcante e fotogênica para comemorar')).toBeVisible()
   await expect(page.getByLabel(/teste prévio/)).toBeVisible()
   await page.getByLabel('Casamento', { exact: true }).check()
-  await expect(page.getByLabel(/teste prévio/)).toBeHidden()
+  // The trial is optional in every tab; the first one is free.
+  await expect(page.getByLabel(/teste prévio/)).toBeVisible()
+  await expect(page.getByText(/O primeiro teste prévio é gratuito/)).toBeVisible()
   await page.getByLabel('madrinha').check()
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -169,7 +171,7 @@ test('ocasiões com "quem é você" e a noiva no grande dia (dia inteiro reserva
   await page.getByLabel('Quanto tempo dura o evento').selectOption('mais_6h')
   await page.getByLabel('CEP').fill('01310-100')
   await page.getByLabel('Número', { exact: true }).fill('100')
-  await page.getByRole('button', { name: 'Calcular deslocamento' }).click()
+  await page.getByRole('button', { name: 'Confirmar endereço' }).click()
   const slot = await chooseFirstSlot(page, info.project.name === 'desktop' ? 30 : 34)
   expect(slot).toBe('Dia i')
   await fillData(page)

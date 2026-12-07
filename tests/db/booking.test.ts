@@ -209,7 +209,7 @@ describe('createBooking', () => {
     expect(row).toMatchObject({ fullDay: true, priceCents: 50000, travelToMin: 0, bufferMin: 0 })
     expect(row!.startsAt).toEqual(localToInstant(next, 0))
     expect(row!.endsAt).toEqual(localToInstant('2026-12-17', 0))
-    expect(row!.travelFeeCents).toBe(3000)
+    expect(row).toMatchObject({ travelFeeCents: 0, travelFeeEstimateCents: 3000 })
 
     const travel = { toMin: 30, backMin: 30 }
     expect(await getDaySlots(db, { date: next, now: NOW, durationMin: 60, travel })).toEqual([])

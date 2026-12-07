@@ -367,6 +367,27 @@ export async function saveInternalNotes(
   })
 }
 
+/** Records the travel fee agreed by WhatsApp ("a consultar" → a real amount). */
+export async function setTravelFee(
+  db: Db,
+  bookingId: string,
+  feeCents: number,
+  deps: ActorDeps,
+): Promise<void> {
+  if (!Number.isInteger(feeCents) || feeCents < 0 || feeCents > 1_000_000) {
+    throw new BookingError('invalid-input', 'Valor do deslocamento inválido.')
+  }
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(schema.bookings)
+      .set({ travelFeeCents: feeCents, travelFeeOnRequest: false, updatedAt: deps.now })
+      .where(eq(schema.bookings.id, bookingId))
+      .returning({ id: schema.bookings.id })
+    if (!row) throw new BookingError('invalid-input', 'Agendamento não encontrado.')
+    await logEvent(tx, bookingId, 'travel_fee_set', deps, { feeCents })
+  })
+}
+
 export function readInternalNotes(enc: string | null, keyRing: KeyRing): string {
   return enc ? decryptField(enc, keyRing, 'bookings.internal_notes') : ''
 }

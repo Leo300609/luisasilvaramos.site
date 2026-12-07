@@ -36,6 +36,7 @@ export const createBookingSchema = z.object({
   occasion: z.string().trim().max(40).optional(),
   occasionRole: z.string().trim().max(60).optional(),
   trialRequested: z.boolean().optional(),
+  addon: z.boolean().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: timeString,
   eventStart: timeString,
@@ -207,11 +208,16 @@ export async function createBooking(
             : choice.durationMin,
           priceCents: choice.priceCents,
           optionLabel: choice.optionLabel,
+          addonLabel: choice.addonLabel,
           occasion: choice.occasion,
           occasionRole: choice.occasionRole,
           trialRequested: choice.trialRequested,
           fullDay: choice.fullDay,
-          travelFeeCents: input.travel.feeCents,
+          // "A consultar": the Luísa quotes the fee by WhatsApp; the site's estimate stays
+          // apart (panel only) and the fee counts as 0 until she records the agreed amount.
+          travelFeeCents: config.travelFeeOnRequest ? 0 : input.travel.feeCents,
+          travelFeeOnRequest: config.travelFeeOnRequest,
+          travelFeeEstimateCents: input.travel.feeCents,
           // A whole-day booking already occupies midnight to midnight: travel and
           // buffer are inside it (the fee is still charged).
           travelToMin: choice.fullDay ? 0 : input.travel.toMin,

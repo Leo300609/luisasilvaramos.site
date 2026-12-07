@@ -155,6 +155,7 @@ export const rulesSchema = z
     travelPerKmCents: z.coerce.number().int().min(0).max(100_000),
     travelMaxRadiusKm: z.coerce.number().int().min(1).max(500),
     travelSafetyFactor: z.coerce.number().min(1).max(3),
+    travelFeeOnRequest: z.boolean().default(true),
   })
   .refine(
     (r) => !r.lunchEnabled || r.lunchEnd > r.lunchStart,
@@ -192,6 +193,7 @@ export async function loadSettings(db: Db, keyRing: KeyRing) {
       travelPerKmCents: row.travelPerKmCents,
       travelMaxRadiusKm: row.travelMaxRadiusKm,
       travelSafetyFactor: Number(row.travelSafetyFactor),
+      travelFeeOnRequest: row.travelFeeOnRequest,
     },
     baseAddress: row.baseAddressEnc
       ? decryptField(row.baseAddressEnc, keyRing, 'schedule_settings.base_address')
