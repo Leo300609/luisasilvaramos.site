@@ -27,6 +27,8 @@ export type SchedulingConfig = {
   pendingExpiryHours: number
   maxPendingPerContact: number
   cancelWindowHours: number
+  /** The travel fee is shown as "a consultar" and agreed by WhatsApp. */
+  travelFeeOnRequest: boolean
 }
 
 export async function loadConfig(db: Db): Promise<SchedulingConfig> {
@@ -60,6 +62,7 @@ export async function loadConfig(db: Db): Promise<SchedulingConfig> {
     pendingExpiryHours: row.pendingExpiryHours,
     maxPendingPerContact: row.maxPendingPerContact,
     cancelWindowHours: row.cancelWindowHours,
+    travelFeeOnRequest: row.travelFeeOnRequest,
   }
 }
 

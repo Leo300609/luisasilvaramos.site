@@ -1482,3 +1482,9 @@ html:has(.app-bar) {
     font-size: 14px;
   }
 }
+
+.app-small-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-brown);
+}

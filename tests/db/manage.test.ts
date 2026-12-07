@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { setTravelFee } from '@/server/admin/manage'
+import { createAdminUser } from '@/server/auth/service'
 import { createBooking } from '@/server/booking/create'
 import {
   cancelByClient,
@@ -27,10 +29,39 @@ describe('Minha agenda (client self-service)', () => {
       time: '09:00',
       endTime: '10:00',
       date: DAY,
-      totalCents: 23000,
+      // "A consultar" (default): the fee counts as 0 until the Luísa records it.
+      totalCents: 20000,
+      travelFeeOnRequest: true,
       address: 'Rua Exemplo, 100, Centro, São Paulo',
       canChange: true,
     })
+  })
+
+  it('travel fee: "a consultar" keeps the estimate apart; the Luísa records the agreed value', async () => {
+    const { id } = await createBooking(db, bookingInput({ time: '09:00' }), { now: NOW, keyRing })
+    let [row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
+    expect(row).toMatchObject({
+      travelFeeOnRequest: true,
+      travelFeeCents: 0,
+      travelFeeEstimateCents: 3000,
+    })
+    const actorId = await createAdminUser(
+      db,
+      { email: 'luisa@exemplo.com', name: 'Luísa', password: 'café com pão e batom' },
+      NOW,
+    )
+    const admin = { now: NOW, actorId, secret: 'test-auth-secret-0123456789abcdefghij' }
+    await setTravelFee(db, id, 4500, admin)
+    ;[row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id))
+    expect(row).toMatchObject({ travelFeeOnRequest: false, travelFeeCents: 4500 })
+    expect((await getClientBooking(db, id, { keyRing, now: NOW }))!.totalCents).toBe(24500)
+    await expect(setTravelFee(db, id, -1, admin)).rejects.toMatchObject({ code: 'invalid-input' })
+
+    // With "a consultar" off, the site's fee is charged as before.
+    await db.update(schema.scheduleSettings).set({ travelFeeOnRequest: false })
+    const second = await createBooking(db, bookingInput({ time: '15:00' }), { now: NOW, keyRing })
+    ;[row] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, second.id))
+    expect(row).toMatchObject({ travelFeeOnRequest: false, travelFeeCents: 3000 })
   })
 
   it('cancels inside the window and frees the slot', async () => {

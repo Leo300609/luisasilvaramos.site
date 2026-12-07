@@ -13,16 +13,32 @@ export const occasionSchema = z.object({
 })
 export type ServiceOccasion = z.infer<typeof occasionSchema>
 
-export const optionSchema = z.object({
+/** Optional extra on an option, e.g. "Retoque" during the party on the big day. */
+export const addonSchema = z.object({
   label: z.string().trim().min(2).max(40),
+  priceCents: z.number().int().min(0).max(10_000_000),
+  description: z.string().trim().max(200).default(''),
+})
+export type ServiceAddon = z.infer<typeof addonSchema>
+
+export const optionSchema = z.object({
+  label: z.string().trim().min(2).max(60),
   priceCents: z.number().int().min(0).max(10_000_000),
   /** Books the whole day: the Luísa stays with the client until the party ends. */
   fullDay: z.boolean().default(false),
+  /** Shown under "Pacotes" instead of with the single options. */
+  isPackage: z.boolean().default(false),
+  description: z.string().trim().max(200).default(''),
+  addon: addonSchema.nullable().default(null),
 })
 export type ServiceOption = z.infer<typeof optionSchema>
 
 export const occasionsSchema = z.array(occasionSchema).max(6)
-export const optionsSchema = z.array(optionSchema).max(4)
+export const optionsSchema = z.array(optionSchema).max(6)
+
+/** Shown wherever a trial make-up is offered. */
+export const TRIAL_RULE =
+  'O primeiro teste prévio é gratuito. A partir do segundo, cada teste tem uma taxa.'
 
 /** Parses the jsonb columns defensively: bad data never breaks a page. */
 export function readOccasions(value: unknown): ServiceOccasion[] {
@@ -72,5 +88,5 @@ export const profileNeedsConsent = (p: Pick<ClientProfile, 'skinMarks' | 'hasAll
   p.skinMarks.length > 0 || p.hasAllergy
 
 /** Blank rows the panel form offers for options and occasions. */
-export const SERVICE_OPTION_ROWS = 3
+export const SERVICE_OPTION_ROWS = 6
 export const SERVICE_OCCASION_ROWS = 5

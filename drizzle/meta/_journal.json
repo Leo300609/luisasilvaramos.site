@@ -64,6 +64,13 @@
       "when": 1795978896916,
       "tag": "0008_service_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796684340945,
+      "tag": "0009_bride_packages_travel_on_request",
+      "breakpoints": true
     }
   ]
 }

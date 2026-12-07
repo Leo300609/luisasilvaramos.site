@@ -70,6 +70,7 @@ function summaryOf(v: ClientBookingView): t.BookingSummary {
     occasion: v.occasion,
     occasionRole: v.occasionRole,
     trialRequested: v.trialRequested,
+    travelFeeOnRequest: v.travelFeeOnRequest,
   }
 }
 

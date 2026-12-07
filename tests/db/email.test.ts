@@ -56,7 +56,9 @@ describe('e-mail outbox', () => {
     const client = mailer.sent.find((m) => m.to === input.customer.email)!
     expect(client.subject).toMatch(/^Recebemos seu pedido/)
     expect(client.text).toContain('LSR-0001')
-    expect(client.text).toMatch(/R\$\s230,00/)
+    // Default: the travel fee is quoted by WhatsApp ("a consultar").
+    expect(client.text).toMatch(/R\$\s200,00/)
+    expect(client.text).toContain('Deslocamento: A consultar')
     const token = tokenIn(client.text)
     expect(token).toBeDefined()
     await expect(resolveToken(db, token!, NOW)).resolves.toBe(id)

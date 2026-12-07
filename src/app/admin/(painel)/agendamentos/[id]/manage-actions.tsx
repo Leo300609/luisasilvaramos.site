@@ -9,6 +9,7 @@ import {
   closeAction,
   notesAction,
   rescheduleAction,
+  travelFeeAction,
   type FormState,
 } from '../../actions'
 
@@ -178,6 +179,50 @@ export function ManageActions({
         </form>
       </dialog>
     </footer>
+  )
+}
+
+/** "A consultar": the Luísa records the travel fee she agreed with the client. */
+export function TravelFeeForm({
+  bookingId,
+  estimateCents,
+}: {
+  bookingId: string
+  estimateCents: number | null
+}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    travelFeeAction.bind(null, bookingId),
+    {},
+  )
+  return (
+    <form action={action} className="adm-block">
+      <label htmlFor="dr-fee" className="adm-label">
+        Deslocamento combinado (R$)
+      </label>
+      <p className="adm-small">
+        A cliente viu &quot;a consultar&quot;.
+        {estimateCents !== null
+          ? ` Estimativa do site: ${(estimateCents / 100).toFixed(2).replace('.', ',')}.`
+          : ''}{' '}
+        Registre aqui o valor que você combinou pelo WhatsApp.
+      </p>
+      <div className="adm-row">
+        <input
+          id="dr-fee"
+          name="fee"
+          inputMode="decimal"
+          placeholder="0,00"
+          required
+          className="adm-textarea adm-fee-input"
+        />
+        <button type="submit" className="adm-btn adm-btn-line" disabled={pending}>
+          Registrar valor
+        </button>
+      </div>
+      <span role="status" className="adm-small">
+        {state.error ?? state.ok}
+      </span>
+    </form>
   )
 }
 

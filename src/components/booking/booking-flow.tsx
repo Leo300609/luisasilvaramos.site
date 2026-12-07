@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 
 import { Alert, ArrowRight, ChevronLeft, ChevronRight, ServiceIcon } from '@/components/site/icons'
 import { formatBrazilianPhone, isValidBrazilianPhone } from '@/lib/contact-form'
@@ -19,6 +19,7 @@ import {
 import {
   SKIN_MARKS,
   SKIN_TYPES,
+  TRIAL_RULE,
   type ServiceOccasion,
   type ServiceOption,
 } from '@/lib/service-catalog'
@@ -41,6 +42,8 @@ type Quote = {
   addressLine: string
   complement: string | null
   feeCents: number
+  /** The Luísa quotes the travel fee by WhatsApp ("a consultar"). */
+  feeOnRequest: boolean
   travelMin: number
   distanceKm: number
 }
@@ -125,13 +128,15 @@ export function BookingFlow({
   const [occasionName, setOccasionName] = useState<string | null>(null)
   const [occasionRole, setOccasionRole] = useState<string | null>(null)
   const [trialRequested, setTrialRequested] = useState(false)
+  const [addonChosen, setAddonChosen] = useState(false)
   const option = service && optionIndex !== null ? (service.options[optionIndex] ?? null) : null
+  const addon = addonChosen ? (option?.addon ?? null) : null
   const occasion = service?.occasions.find((o) => o.name === occasionName) ?? null
   const fullDay = Boolean(option?.fullDay)
   const trialAllowed = Boolean(service?.trialOptional || occasion?.trialOptional)
-  const priceCents = option?.priceCents ?? service?.priceCents ?? 0
+  const priceCents = (option?.priceCents ?? service?.priceCents ?? 0) + (addon?.priceCents ?? 0)
   const serviceLabel = service
-    ? `${service.name}${option ? ` · ${option.label}` : occasion ? ` · ${occasion.name}` : ''}`
+    ? `${service.name}${option ? ` · ${option.label}` : occasion ? ` · ${occasion.name}` : ''}${addon ? ` + ${addon.label}` : ''}`
     : ''
   const choiceComplete =
     !!service &&
@@ -142,6 +147,7 @@ export function BookingFlow({
     if (id === serviceId) return
     setServiceId(id)
     setOptionIndex(null)
+    setAddonChosen(false)
     setOccasionName(null)
     setOccasionRole(null)
     setTrialRequested(false)
@@ -330,6 +336,7 @@ export function BookingFlow({
       ...(occasion ? { occasion: occasion.name } : {}),
       ...(occasionRole ? { occasionRole } : {}),
       ...(trialAllowed && trialRequested ? { trialRequested: true } : {}),
+      ...(addon ? { addon: true } : {}),
       date,
       time,
       eventStart,
@@ -368,7 +375,8 @@ export function BookingFlow({
     }
   }
 
-  const total = priceCents + (quote?.feeCents ?? 0)
+  const feeOnRequest = quote?.feeOnRequest ?? false
+  const total = priceCents + (feeOnRequest ? 0 : (quote?.feeCents ?? 0))
   const progress = `${((step - 1) / (STEPS.length - 1)) * 80}%`
 
   const summary = service && step > 1 && step < 5 && (
@@ -405,12 +413,15 @@ export function BookingFlow({
         {quote && (
           <div>
             <dt>Deslocamento</dt>
-            <dd>{formatMoney(quote.feeCents)}</dd>
+            <dd>{feeOnRequest ? 'A consultar' : formatMoney(quote.feeCents)}</dd>
           </div>
         )}
         <div className="is-total">
-          <dt>Valor estimado</dt>
-          <dd>{formatMoney(total)}</dd>
+          <dt>{feeOnRequest ? 'Maquiagem + deslocamento' : 'Valor estimado'}</dt>
+          <dd>
+            {formatMoney(total)}
+            {feeOnRequest ? ' + a consultar' : ''}
+          </dd>
         </div>
       </dl>
     </aside>
@@ -469,14 +480,15 @@ export function BookingFlow({
                 Escolha o <em>serviço</em>
               </h1>
               <p className="app-lead">
-                Selecione a maquiagem que combina com a sua ocasião. A Luísa vai até você: a taxa de
-                deslocamento é calculada no próximo passo.
+                Selecione a maquiagem que combina com a sua ocasião. A Luísa vai até você: o valor
+                do deslocamento é combinado com ela pelo WhatsApp.
               </p>
             </div>
             <div className="app-services" role="radiogroup" aria-label="Serviços disponíveis">
               {services.map((s) => {
+                const singles = s.options.filter((o) => !o.isPackage)
                 const from = s.options.length
-                  ? Math.min(...s.options.map((o) => o.priceCents))
+                  ? Math.min(...(singles.length ? singles : s.options).map((o) => o.priceCents))
                   : s.priceCents
                 return (
                   <button
@@ -511,15 +523,19 @@ export function BookingFlow({
                     )}
                     {s.options.length > 0 && (
                       <ul className="app-sel-list">
-                        {s.options.map((o) => (
+                        {singles.map((o) => (
                           <li key={o.label}>
                             {o.label}: {formatMoney(o.priceCents)}
+                            {o.addon ? ` (+ ${o.addon.label.toLowerCase()} opcional)` : ''}
                           </li>
                         ))}
+                        {s.options.some((o) => o.isPackage) && <li>pacotes</li>}
                       </ul>
                     )}
                     {(s.trialOptional || s.occasions.some((o) => o.trialOptional)) && (
-                      <span className="app-sel-note">com teste prévio opcional</span>
+                      <span className="app-sel-note">
+                        com teste prévio opcional (o 1º é grátis)
+                      </span>
                     )}
                     <span className="app-sel-meta">
                       <span>
@@ -539,34 +555,72 @@ export function BookingFlow({
             {service &&
               (service.options.length > 0 || service.occasions.length > 0 || trialAllowed) && (
                 <div ref={choiceRef} className="app-card app-choice" aria-live="polite">
-                  {service.options.length > 0 && (
-                    <fieldset className="app-choice-group">
-                      <legend>{service.name}: escolha a opção</legend>
-                      <div className="app-options">
-                        {service.options.map((o, i) => (
-                          <label key={o.label} className="app-option">
-                            <input
-                              type="radio"
-                              name="b-option"
-                              checked={optionIndex === i}
-                              onChange={() => {
-                                setOptionIndex(i)
-                                resetSchedule()
-                              }}
-                            />
-                            <span className="app-option-body">
-                              <strong>{o.label}</strong>
+                  {service.options.length > 0 &&
+                    [false, true].map((packages) => {
+                      const list = service.options
+                        .map((o, i) => ({ o, i }))
+                        .filter(({ o }) => o.isPackage === packages)
+                      if (!list.length) return null
+                      return (
+                        <Fragment key={String(packages)}>
+                          <fieldset className="app-choice-group">
+                            <legend>
+                              {packages ? 'Pacotes' : `${service.name}: escolha a opção`}
+                            </legend>
+                            <div className="app-options">
+                              {list.map(({ o, i }) => (
+                                <label key={o.label} className="app-option">
+                                  <input
+                                    type="radio"
+                                    name="b-option"
+                                    checked={optionIndex === i}
+                                    onChange={() => {
+                                      setOptionIndex(i)
+                                      setAddonChosen(false)
+                                      resetSchedule()
+                                    }}
+                                  />
+                                  <span className="app-option-body">
+                                    <strong>{o.label}</strong>
+                                    <span>
+                                      {o.description ||
+                                        (o.fullDay
+                                          ? 'A Luísa fica com você o dia inteiro'
+                                          : `Até ${formatDuration(service.durationMin)}`)}
+                                    </span>
+                                  </span>
+                                  <span className="app-option-price">
+                                    {formatMoney(o.priceCents)}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                          {option?.addon && list.some(({ i }) => i === optionIndex) && (
+                            <label className="app-check">
+                              <input
+                                type="checkbox"
+                                checked={addonChosen}
+                                onChange={(e) => setAddonChosen(e.target.checked)}
+                              />
                               <span>
-                                {o.fullDay
-                                  ? 'A Luísa fica com você o dia inteiro'
-                                  : `Até ${formatDuration(service.durationMin)}`}
+                                <strong>
+                                  Quero {option.addon.label.toLowerCase()} (opcional, +
+                                  {formatMoney(option.addon.priceCents)}).
+                                </strong>{' '}
+                                {option.addon.description}
                               </span>
-                            </span>
-                            <span className="app-option-price">{formatMoney(o.priceCents)}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
+                            </label>
+                          )}
+                        </Fragment>
+                      )
+                    })}
+
+                  {option?.isPackage && option.fullDay && (
+                    <p className="app-small-note">
+                      No próximo passo você escolhe a data do grande dia. A data do pré-wedding é
+                      combinada com a Luísa pelo WhatsApp.
+                    </p>
                   )}
 
                   {service.occasions.length > 0 && (
@@ -623,8 +677,8 @@ export function BookingFlow({
                         onChange={(e) => setTrialRequested(e.target.checked)}
                       />
                       <span>
-                        <strong>Quero fazer um teste prévio (opcional).</strong> A Luísa combina os
-                        detalhes do teste com você pelo WhatsApp.
+                        <strong>Quero fazer um teste prévio (opcional).</strong> {TRIAL_RULE} A
+                        Luísa combina os detalhes com você pelo WhatsApp.
                       </span>
                     </label>
                   )}
@@ -642,7 +696,7 @@ export function BookingFlow({
               </h1>
               <p className="app-lead">
                 Com o horário do evento, sugerimos o melhor horário para a sua make. Com o endereço,
-                calculamos o deslocamento da Luísa até você.
+                reservamos o tempo de deslocamento da Luísa até você.
               </p>
             </div>
             <div className="app-grid-2 is-wide">
@@ -736,16 +790,25 @@ export function BookingFlow({
                       disabled={quoting}
                       aria-busy={quoting}
                     >
-                      {quoting ? 'Calculando…' : 'Calcular deslocamento'}
+                      {quoting ? 'Confirmando…' : 'Confirmar endereço'}
                     </button>
                     <div aria-live="polite">
                       {quote && (
                         <div className="app-notice is-ok">
                           <span>
                             <strong>{quote.addressLine}</strong>
-                            Deslocamento: {formatMoney(quote.feeCents)} (cerca de{' '}
-                            {quote.distanceKm.toLocaleString('pt-BR')} km). A Luísa reserva{' '}
-                            {formatDuration(quote.travelMin)} para chegar até você.
+                            {quote.feeOnRequest ? (
+                              <>
+                                Deslocamento: a consultar. A Luísa passa o valor pelo WhatsApp
+                                quando confirmar o seu horário.
+                              </>
+                            ) : (
+                              <>
+                                Deslocamento: {formatMoney(quote.feeCents)} (cerca de{' '}
+                                {quote.distanceKm.toLocaleString('pt-BR')} km).
+                              </>
+                            )}{' '}
+                            A Luísa reserva {formatDuration(quote.travelMin)} para chegar até você.
                           </span>
                         </div>
                       )}
@@ -1263,11 +1326,14 @@ export function BookingFlow({
                     </div>
                     <div>
                       <dt>Deslocamento</dt>
-                      <dd>{formatMoney(quote.feeCents)}</dd>
+                      <dd>{feeOnRequest ? 'A consultar' : formatMoney(quote.feeCents)}</dd>
                     </div>
                     <div className="is-total">
                       <dt>Total</dt>
-                      <dd>{formatMoney(total)}</dd>
+                      <dd>
+                        {formatMoney(total)}
+                        {feeOnRequest ? ' + deslocamento' : ''}
+                      </dd>
                     </div>
                   </dl>
                   {/* TODO(Leo): forma e momento do pagamento (contrato, Fase 4b). */}

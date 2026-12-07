@@ -51,3 +51,22 @@ chamada, idade, tipo de pele, marcas na pele e se tem alergia (e quais).
 - O texto curto do cartão de Eventos e Festas e da página inicial foi escrito por nós; a Luísa
   pode trocar em Ajustes (cartão do agendamento) — a página inicial ainda é conteúdo estático
   (`src/content/site.ts`).
+
+## Adendo (dez/2026): deslocamento "a consultar", pacotes e retoque
+
+- **Deslocamento "a consultar"** (`schedule_settings.travel_fee_on_request`, ligado por padrão):
+  o site não mostra nem cobra a taxa; o agendamento guarda `travel_fee_on_request = true`,
+  `travel_fee_cents = 0` (os totais não contam o que ainda não foi combinado) e a estimativa do
+  site em `travel_fee_estimate_cents`, visível só no painel. A Luísa registra o valor combinado
+  pelo WhatsApp no detalhe do agendamento (`setTravelFee`, auditado). Desmarcar a opção em
+  Ajustes volta ao cálculo automático.
+- **Pacotes e adicional:** uma opção pode ser `isPackage` (aparece em "Pacotes"), ter
+  `description` e um `addon` opcional (ex.: Retoque) que soma ao preço; o servidor valida que o
+  adicional existe na opção escolhida. Os preços são cadastrados pela Luísa no painel (não
+  inventamos valores). Num pacote com o grande dia, a data escolhida é a do casamento; a do
+  pré-wedding é combinada pelo WhatsApp.
+- **Teste prévio:** opcional em todas as abas (Casamento incluído, migração 0009), com a regra
+  "o primeiro é gratuito; a partir do segundo, cada teste tem uma taxa".
+- **Correção:** `email_outbox.next_attempt_at` passa a seguir o relógio de quem enfileira (como
+  `created_at`), não o do banco. Os testes com data fixa voltaram a passar depois que a data real
+  ultrapassou a data fixa.

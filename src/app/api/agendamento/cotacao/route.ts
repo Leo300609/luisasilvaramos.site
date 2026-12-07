@@ -40,7 +40,9 @@ export async function POST(request: Request) {
     token: result.token,
     addressLine: result.quote.addressLine,
     complement: result.quote.complement ?? null,
-    feeCents: result.quote.feeCents,
+    // "A consultar": the estimate stays on the server (panel only).
+    feeCents: result.feeOnRequest ? 0 : result.quote.feeCents,
+    feeOnRequest: result.feeOnRequest,
     travelMin: result.quote.toMin,
     distanceKm: result.quote.distanceKm,
   })

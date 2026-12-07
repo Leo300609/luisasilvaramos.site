@@ -14,6 +14,7 @@ import {
   formatMoney,
   todayInSaoPaulo,
 } from '@/lib/format'
+import { TRIAL_RULE } from '@/lib/service-catalog'
 import type { ClientBookingView } from '@/server/booking/manage'
 
 import { PersonalLink } from './personal-link'
@@ -195,7 +196,7 @@ export function MyBooking({
             {booking.trialRequested && (
               <div>
                 <dt>Teste prévio</dt>
-                <dd>Sim, a Luísa combina com você pelo WhatsApp</dd>
+                <dd>Sim, a Luísa combina com você pelo WhatsApp. {TRIAL_RULE}</dd>
               </div>
             )}
             {booking.eventStart && (
@@ -219,8 +220,9 @@ export function MyBooking({
             <div>
               <dt>Valor estimado</dt>
               <dd>
-                {formatMoney(booking.totalCents)} ({formatMoney(booking.priceCents)} + deslocamento{' '}
-                {formatMoney(booking.travelFeeCents)})
+                {booking.travelFeeOnRequest
+                  ? `${formatMoney(booking.priceCents)} + deslocamento a consultar (a Luísa passa o valor pelo WhatsApp)`
+                  : `${formatMoney(booking.totalCents)} (${formatMoney(booking.priceCents)} + deslocamento ${formatMoney(booking.travelFeeCents)})`}
               </dd>
             </div>
             {booking.lookNotes && (

@@ -32,7 +32,7 @@ export const SERVICES: readonly ServiceCard[] = [
     number: '02',
     title: 'Eventos e Festas',
     description: 'Casamento, formatura ou aniversário: uma make pensada para a sua ocasião.',
-    details: ['casamento', 'formatura', 'aniversários'],
+    details: ['casamento', 'formatura', 'aniversários', 'teste prévio opcional (o 1º é grátis)'],
     icon: 'eventos',
   },
   {
@@ -40,7 +40,12 @@ export const SERVICES: readonly ServiceCard[] = [
     number: '03',
     title: 'Noiva',
     description: 'Do altar à festa, radiante pra viver o seu grande dia.',
-    details: ['pré-wedding', 'o grande dia', 'com teste prévio opcional'],
+    details: [
+      'pré-wedding',
+      'o grande dia, com retoque opcional na festa',
+      'pacotes',
+      'teste prévio opcional (o 1º é grátis)',
+    ],
     icon: 'noiva',
   },
 ]

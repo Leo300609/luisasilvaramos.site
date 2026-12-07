@@ -15,6 +15,8 @@ export type ServiceChoice = {
   occasion?: string | undefined
   occasionRole?: string | undefined
   trialRequested?: boolean | undefined
+  /** The option's optional extra (e.g. "Retoque" on the big day). */
+  addon?: boolean | undefined
 }
 
 export type ResolvedChoice = {
@@ -24,6 +26,7 @@ export type ResolvedChoice = {
   durationMin: number
   fullDay: boolean
   optionLabel: string | null
+  addonLabel: string | null
   occasion: string | null
   occasionRole: string | null
   trialRequested: boolean
@@ -51,14 +54,19 @@ export function resolveServiceChoice(service: ServiceRow, choice: ServiceChoice)
     }
   }
 
+  if (choice.addon && !option?.addon) throw invalid('Esse adicional não existe para essa opção.')
+  const addon = choice.addon ? (option?.addon ?? null) : null
+
   const trialAllowed = service.trialOptional || Boolean(occasion?.trialOptional)
   const suffix = option?.label ?? occasion?.name
+  const base = suffix ? `${service.name} · ${suffix}` : service.name
   return {
-    serviceName: suffix ? `${service.name} · ${suffix}` : service.name,
-    priceCents: option?.priceCents ?? service.priceCents,
+    serviceName: addon ? `${base} + ${addon.label}` : base,
+    priceCents: (option?.priceCents ?? service.priceCents) + (addon?.priceCents ?? 0),
     durationMin: service.durationMin,
     fullDay: Boolean(option?.fullDay),
     optionLabel: option?.label ?? null,
+    addonLabel: addon?.label ?? null,
     occasion: occasion?.name ?? null,
     occasionRole: role,
     trialRequested: trialAllowed && Boolean(choice.trialRequested),

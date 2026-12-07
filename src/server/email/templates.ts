@@ -9,6 +9,7 @@ import {
   formatDuration,
   formatMoney,
 } from '@/lib/format'
+import { TRIAL_RULE } from '@/lib/service-catalog'
 
 import { renderEmail, type Block, type RenderedEmail } from './layout'
 
@@ -34,6 +35,8 @@ export type BookingSummary = {
   occasion?: string | null
   occasionRole?: string | null
   trialRequested?: boolean
+  /** Travel fee still to be agreed by WhatsApp ("a consultar"). */
+  travelFeeOnRequest?: boolean
 }
 
 /** "09:00", or "dia inteiro" for a whole-day booking. */
@@ -70,7 +73,9 @@ function whenRows(b: BookingSummary): Array<[string, string]> {
   if (b.occasion) {
     rows.push(['Ocasião', `${b.occasion}${b.occasionRole ? ` · ${b.occasionRole}` : ''}`])
   }
-  if (b.trialRequested) rows.push(['Teste prévio', 'Sim, a Luísa combina com você pelo WhatsApp'])
+  if (b.trialRequested) {
+    rows.push(['Teste prévio', `Sim, a Luísa combina com você pelo WhatsApp. ${TRIAL_RULE}`])
+  }
   if (b.eventStart) {
     const duration = eventDurationLabel(b.eventDuration)
     rows.push(['Seu evento', `${b.eventStart}${duration ? ` · ${duration.toLowerCase()}` : ''}`])
@@ -80,6 +85,12 @@ function whenRows(b: BookingSummary): Array<[string, string]> {
 }
 
 function priceRows(b: BookingSummary): Array<[string, string]> {
+  if (b.travelFeeOnRequest) {
+    return [
+      ['Serviço', formatMoney(b.priceCents)],
+      ['Deslocamento', 'A consultar: a Luísa passa o valor pelo WhatsApp'],
+    ]
+  }
   return [
     ['Serviço', formatMoney(b.priceCents)],
     ['Deslocamento', formatMoney(b.travelFeeCents)],
