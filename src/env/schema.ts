@@ -56,6 +56,11 @@ export const serverEnvSchema = z
     AUTH_SECRET: z.string().min(32).optional(),
     /** Bearer secret the Netlify scheduled function sends to /api/cron/hourly (≥ 32 chars). */
     CRON_SECRET: z.string().min(32).optional(),
+    /**
+     * OpenRouteService API key: real road distance for the travel fee. Without it,
+     * the site falls back to a straight-line estimate (which overestimates).
+     */
+    ROUTES_API_KEY: z.string().min(20).optional(),
     /** Resend API key (Phase 4b). Without it, e-mails wait in the outbox. */
     RESEND_API_KEY: z
       .string()

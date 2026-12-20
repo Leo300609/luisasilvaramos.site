@@ -213,8 +213,12 @@ export default async function BookingDetailPage({
               </span>
             </div>
           </div>
-          {b.travelFeeOnRequest && ['pendente', 'confirmado'].includes(b.status) && (
-            <TravelFeeForm bookingId={b.id} estimateCents={b.travelFeeEstimateCents} />
+          {['pendente', 'confirmado'].includes(b.status) && (
+            <TravelFeeForm
+              bookingId={b.id}
+              onRequest={b.travelFeeOnRequest}
+              estimateCents={b.travelFeeEstimateCents}
+            />
           )}
 
           {b.profile && (

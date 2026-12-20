@@ -44,6 +44,57 @@ export interface RouteProvider {
   route(from: GeoPoint, to: GeoPoint): Promise<Route>
 }
 
+type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
+
+/**
+ * Real driving route from OpenRouteService (free tier: 2,000 requests a day).
+ * Any failure (timeout, quota, no route) falls back to the offline estimate, so
+ * a quote is always possible.
+ */
+export class OpenRouteServiceProvider implements RouteProvider {
+  constructor(
+    private readonly apiKey: string,
+    private readonly fallback: RouteProvider = new EstimatedRouteProvider(),
+    private readonly fetcher: Fetcher = fetch,
+  ) {}
+
+  async route(from: GeoPoint, to: GeoPoint): Promise<Route> {
+    try {
+      const response = await this.fetcher(
+        'https://api.openrouteservice.org/v2/directions/driving-car',
+        {
+          method: 'POST',
+          headers: {
+            authorization: this.apiKey,
+            'content-type': 'application/json',
+            accept: 'application/json',
+          },
+          body: JSON.stringify({
+            coordinates: [
+              [from.lng, from.lat],
+              [to.lng, to.lat],
+            ],
+          }),
+          signal: AbortSignal.timeout(5000),
+        },
+      )
+      if (!response.ok) return this.fallback.route(from, to)
+      const data = (await response.json()) as {
+        routes?: Array<{ summary?: { distance?: number; duration?: number } }>
+      }
+      const summary = data.routes?.[0]?.summary
+      const meters = Number(summary?.distance)
+      const seconds = Number(summary?.duration)
+      if (!Number.isFinite(meters) || !Number.isFinite(seconds) || meters < 0 || seconds < 0) {
+        return this.fallback.route(from, to)
+      }
+      return { distanceKm: meters / 1000, durationMin: seconds / 60 }
+    } catch {
+      return this.fallback.route(from, to)
+    }
+  }
+}
+
 /**
  * Offline estimate: great-circle distance × 1.35 road factor at 22 km/h average
  * (urban São Paulo). Used in development/tests and as a fallback if the routing

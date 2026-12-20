@@ -11,7 +11,11 @@ import { FileMailer, ResendMailer, type Mailer } from './email/mailer'
 import { clientIp, tooManyRequests } from './http/guards'
 import { hit, type Limit } from './http/rate-limit'
 import type { DeliveryDeps } from './email/outbox'
-import { EstimatedRouteProvider, type RouteProvider } from './scheduling/travel'
+import {
+  EstimatedRouteProvider,
+  OpenRouteServiceProvider,
+  type RouteProvider,
+} from './scheduling/travel'
 
 let ring: KeyRing | undefined
 
@@ -26,8 +30,11 @@ export function getSigningSecret(): string {
   return env.BOOKING_SIGNING_SECRET
 }
 
-/** Phase 4c swaps this for a real routing API, keeping the estimate as fallback. */
+/** Real road route when ROUTES_API_KEY is set (never in tests); estimate otherwise. */
 export function getRouteProvider(): RouteProvider {
+  if (env.ROUTES_API_KEY && process.env.FAKE_EXTERNAL_SERVICES !== '1') {
+    return new OpenRouteServiceProvider(env.ROUTES_API_KEY)
+  }
   return new EstimatedRouteProvider()
 }
 

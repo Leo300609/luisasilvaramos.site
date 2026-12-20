@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import { Contact } from '@/components/site/contact'
 import { SiteFooter, WhatsAppFloat } from '@/components/site/footer'
 import { SiteHeader } from '@/components/site/header'
-import { Portfolio } from '@/components/site/portfolio'
 import { About, FinalCta, Hero, Process, Services } from '@/components/site/sections'
 import { Testimonials } from '@/components/site/testimonials'
 import { env } from '@/env/server'
@@ -30,7 +29,6 @@ export default function HomePage() {
         <Hero />
         <About />
         <Services />
-        <Portfolio />
         <Process />
         <Testimonials />
         <FinalCta />
