@@ -60,7 +60,12 @@ export function getCepLookup(): CepLookup {
     if (!found || !key || !number?.trim()) return found
     // Street and number beat the CEP centre, unless the answer is implausibly far
     // from it (a homonymous street elsewhere): then keep the CEP point.
-    const point = await geocodeAddress(key, { ...found, number: number.trim() })
+    const point = await geocodeAddress(
+      key,
+      { ...found, number: number.trim() },
+      fetch,
+      found.location,
+    )
     if (!point) return found
     if (found.location && haversineKm(found.location, point) > 15) return found
     return { ...found, location: point }
