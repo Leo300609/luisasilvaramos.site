@@ -13,6 +13,8 @@ import { hit, type Limit } from './http/rate-limit'
 import type { DeliveryDeps } from './email/outbox'
 import {
   EstimatedRouteProvider,
+  geocodeAddress,
+  haversineKm,
   OpenRouteServiceProvider,
   type RouteProvider,
 } from './scheduling/travel'
@@ -52,7 +54,17 @@ export function getCepLookup(): CepLookup {
       throw new Error('FAKE_EXTERNAL_SERVICES is not allowed in production')
     return fakeCepLookup
   }
-  return (cep) => lookupCep(cep)
+  const key = env.ROUTES_API_KEY
+  return async (cep, number) => {
+    const found = await lookupCep(cep)
+    if (!found || !key || !number?.trim()) return found
+    // Street and number beat the CEP centre, unless the answer is implausibly far
+    // from it (a homonymous street elsewhere): then keep the CEP point.
+    const point = await geocodeAddress(key, { ...found, number: number.trim() })
+    if (!point) return found
+    if (found.location && haversineKm(found.location, point) > 15) return found
+    return { ...found, location: point }
+  }
 }
 
 let mailer: Mailer | null | undefined
