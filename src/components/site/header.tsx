@@ -8,7 +8,6 @@ import { LsrMonogram } from './monograms'
 const NAV = [
   { href: '/#sobre', label: 'Sobre' },
   { href: '/#servicos', label: 'Serviços' },
-  { href: '/#portfolio', label: 'Portfólio' },
   { href: '/#depoimentos', label: 'Depoimentos' },
   { href: '/#contato', label: 'Contato' },
 ] as const

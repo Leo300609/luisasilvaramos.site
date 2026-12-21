@@ -185,9 +185,11 @@ export function ManageActions({
 /** "A consultar": the Luísa records the travel fee she agreed with the client. */
 export function TravelFeeForm({
   bookingId,
+  onRequest,
   estimateCents,
 }: {
   bookingId: string
+  onRequest: boolean
   estimateCents: number | null
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
@@ -197,14 +199,14 @@ export function TravelFeeForm({
   return (
     <form action={action} className="adm-block">
       <label htmlFor="dr-fee" className="adm-label">
-        Deslocamento combinado (R$)
+        {onRequest ? 'Deslocamento combinado (R$)' : 'Ajustar o deslocamento (R$)'}
       </label>
       <p className="adm-small">
-        A cliente viu &quot;a consultar&quot;.
+        {onRequest ? 'A cliente viu "a consultar".' : 'Combinou outro valor com a cliente?'}
         {estimateCents !== null
           ? ` Estimativa do site: ${(estimateCents / 100).toFixed(2).replace('.', ',')}.`
           : ''}{' '}
-        Registre aqui o valor que você combinou pelo WhatsApp.
+        Registre aqui o valor combinado pelo WhatsApp.
       </p>
       <div className="adm-row">
         <input

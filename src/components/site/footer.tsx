@@ -7,7 +7,6 @@ import { LacMonogram, LsrLogo } from './monograms'
 const NAV = [
   { href: '/#sobre', label: 'Sobre' },
   { href: '/#servicos', label: 'Serviços' },
-  { href: '/#portfolio', label: 'Portfólio' },
   { href: '/#depoimentos', label: 'Depoimentos' },
   { href: '/#contato', label: 'Contato' },
   { href: '/agendar/minha-agenda', label: 'Meu agendamento' },

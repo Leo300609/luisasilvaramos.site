@@ -10,7 +10,6 @@ test.describe('Site público', () => {
     await expect(headings).toHaveText([
       /Conheça a Luísa/i,
       /Uma make para cada momento/i,
-      /Trabalhos que encantam/i,
       /Do primeiro contato ao resultado/i,
       /O que dizem as clientes/i,
       /Vamos deixar você inesquecível/i,
@@ -62,25 +61,6 @@ test.describe('Site público', () => {
       .click()
     await expect(page).toHaveURL(/#contato$/)
     await expect(page.getByRole('navigation', { name: 'Menu', exact: true })).toBeHidden()
-  })
-
-  test('lightbox do portfólio: abre, navega pelo teclado e devolve o foco', async ({ page }) => {
-    await page.goto('/')
-    const tile = page
-      .getByRole('button', { name: 'Ampliar foto 01, Noiva' })
-      .locator('visible=true')
-    await tile.click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('01 / 09')).toBeVisible()
-    await page.keyboard.press('ArrowRight')
-    await expect(dialog.getByText('02 / 09')).toBeVisible()
-    await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowLeft')
-    await expect(dialog.getByText('09 / 09')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(tile).toBeFocused()
   })
 
   test('carrossel de depoimentos: setas e indicadores', async ({ page }) => {
@@ -142,21 +122,6 @@ test.describe('Site público', () => {
       'href',
       '/agendar?servico=noiva',
     )
-  })
-
-  test('acessibilidade (axe) com lightbox aberto', async ({ page }) => {
-    // Without this, axe can measure contrast mid fade-in (semi-transparent text).
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/')
-    await page
-      .getByRole('button', { name: 'Ampliar foto 02, Social' })
-      .locator('visible=true')
-      .click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze()
-    expect(results.violations).toEqual([])
   })
 
   test('não há rolagem horizontal', async ({ page }) => {

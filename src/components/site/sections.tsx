@@ -70,8 +70,8 @@ export function Hero() {
               Agendar horário
               <ArrowRight size={18} />
             </Link>
-            <a href="#portfolio" className="lsr-link">
-              Ver portfólio
+            <a href="#servicos" className="lsr-link">
+              Ver serviços
               <ArrowRight size={16} />
             </a>
           </div>

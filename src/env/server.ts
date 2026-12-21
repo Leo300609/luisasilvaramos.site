@@ -24,6 +24,7 @@ export const env = parseServerEnv({
   BOOKING_SIGNING_SECRET: process.env.BOOKING_SIGNING_SECRET,
   AUTH_SECRET: process.env.AUTH_SECRET,
   CRON_SECRET: process.env.CRON_SECRET,
+  ROUTES_API_KEY: process.env.ROUTES_API_KEY,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { EstimatedRouteProvider, haversineKm, quoteTravel } from '@/server/scheduling/travel'
+import {
+  EstimatedRouteProvider,
+  haversineKm,
+  OpenRouteServiceProvider,
+  quoteTravel,
+} from '@/server/scheduling/travel'
 
 const rules = { minFeeCents: 3000, perKmCents: 250, maxRadiusKm: 40, safetyFactor: 1.3 }
 
@@ -54,5 +59,53 @@ describe('route estimation', () => {
     )
     expect(route.distanceKm).toBeGreaterThan(3.3)
     expect(route.durationMin).toBeGreaterThan(9)
+  })
+})
+
+describe('OpenRouteServiceProvider', () => {
+  const from = { lat: -23.54, lng: -46.31 }
+  const to = { lat: -23.6, lng: -46.25 }
+  const fallback = { route: async () => ({ distanceKm: 99, durationMin: 99 }) }
+  const reply = (status: number, body: unknown) => async () =>
+    new Response(JSON.stringify(body), { status })
+
+  it('uses the real road distance and time (meters and seconds)', async () => {
+    let sent: { url: string; init?: RequestInit } | undefined
+    const provider = new OpenRouteServiceProvider('k'.repeat(30), fallback, async (url, init) => {
+      sent = { url, ...(init ? { init } : {}) }
+      return new Response(
+        JSON.stringify({ routes: [{ summary: { distance: 13_000, duration: 1_200 } }] }),
+      )
+    })
+    expect(await provider.route(from, to)).toEqual({ distanceKm: 13, durationMin: 20 })
+    // ORS takes [lng, lat] and the key in the Authorization header.
+    expect(JSON.parse(String(sent!.init!.body))).toEqual({
+      coordinates: [
+        [from.lng, from.lat],
+        [to.lng, to.lat],
+      ],
+    })
+    expect((sent!.init!.headers as Record<string, string>).authorization).toBe('k'.repeat(30))
+  })
+
+  it('falls back to the estimate on errors, quota or malformed answers', async () => {
+    for (const fetcher of [
+      reply(429, { error: 'quota' }),
+      reply(200, { routes: [] }),
+      async () => {
+        throw new Error('timeout')
+      },
+    ]) {
+      const provider = new OpenRouteServiceProvider('k'.repeat(30), fallback, fetcher)
+      expect(await provider.route(from, to)).toEqual({ distanceKm: 99, durationMin: 99 })
+    }
+  })
+
+  it('a 13 km road trip at R$ 2,50/km (round trip) costs R$ 65', () => {
+    const q = quoteTravel(
+      { distanceKm: 13, durationMin: 20 },
+      { minFeeCents: 1500, perKmCents: 250, maxRadiusKm: 40, safetyFactor: 1.3 },
+    )
+    expect(q).toMatchObject({ withinRadius: true, feeCents: 6500 })
   })
 })

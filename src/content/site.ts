@@ -79,30 +79,6 @@ export const HERO_STATS = [
   { value: 'Suzano', label: 'e Alto Tietê' },
 ] as const
 
-export type PortfolioItem = {
-  /** Category shown on the tile. Artística/Editorial and Aulas were removed (Phase 0, P5). */
-  category: 'Noiva' | 'Social' | 'Formatura' | 'Festa'
-  /** Placeholder background from the design, used until real photos exist. */
-  tone: string
-  /** Tile heights from the design: desktop and mobile. Tablet uses 78% of desktop. */
-  heightDesktop: number
-  heightMobile: number
-  /** Real photo, when available (TODO(Leo): fotos com autorização de uso de imagem). */
-  image?: { src: string; alt: string }
-}
-
-export const PORTFOLIO: readonly PortfolioItem[] = [
-  { category: 'Noiva', tone: '#EFE1CB', heightDesktop: 360, heightMobile: 220 },
-  { category: 'Social', tone: '#F6E7BF', heightDesktop: 260, heightMobile: 240 },
-  { category: 'Formatura', tone: '#E9D6B8', heightDesktop: 300, heightMobile: 170 },
-  { category: 'Festa', tone: '#F3E6D2', heightDesktop: 260, heightMobile: 250 },
-  { category: 'Noiva', tone: '#F2E2B6', heightDesktop: 360, heightMobile: 200 },
-  { category: 'Social', tone: '#EBDCC6', heightDesktop: 280, heightMobile: 230 },
-  { category: 'Formatura', tone: '#F5E9CF', heightDesktop: 300, heightMobile: 170 },
-  { category: 'Festa', tone: '#E6D2AF', heightDesktop: 300, heightMobile: 240 },
-  { category: 'Noiva', tone: '#F0E0C0', heightDesktop: 340, heightMobile: 190 },
-]
-
 export const PROCESS_STEPS = [
   {
     title: 'Contato',
