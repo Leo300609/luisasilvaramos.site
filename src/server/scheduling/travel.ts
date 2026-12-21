@@ -124,23 +124,24 @@ export async function geocodeAddress(
   apiKey: string,
   address: { street: string; number: string; city: string; state: string },
   fetcher: Fetcher = fetch,
+  /** The CEP's point, when known: biases the search to it (faster and more relevant). */
+  near?: GeoPoint,
 ): Promise<GeoPoint | null> {
   if (!address.street || !address.city) return null
+  // Free-text search limited to Brazilian addresses and streets: the structured
+  // endpoint took over 4 s in production.
   const params = new URLSearchParams({
-    address: `${address.street} ${address.number}`.trim(),
-    locality: address.city,
-    region: address.state,
-    country: 'BRA',
+    text: `${address.street} ${address.number}, ${address.city}, ${address.state}`.trim(),
+    'boundary.country': 'BR',
+    layers: 'address,street',
     size: '1',
+    ...(near ? { 'focus.point.lat': String(near.lat), 'focus.point.lon': String(near.lng) } : {}),
   })
   try {
-    const response = await fetcher(
-      `https://api.heigit.org/pelias/v1/search/structured?${params.toString()}`,
-      {
-        headers: { authorization: apiKey, accept: 'application/json' },
-        signal: AbortSignal.timeout(4000),
-      },
-    )
+    const response = await fetcher(`https://api.heigit.org/pelias/v1/search?${params.toString()}`, {
+      headers: { authorization: apiKey, accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    })
     if (!response.ok) {
       log.warn('geocode.fallback', { status: response.status })
       return null

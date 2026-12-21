@@ -149,8 +149,9 @@ describe('ORS host and street-level geocoding', () => {
       return answer('address')()
     })
     expect(point).toEqual({ lat: -23.52, lng: -46.19 })
-    expect(url).toContain('https://api.heigit.org/pelias/v1/search/structured?')
-    expect(url).toContain('locality=Mogi+das+Cruzes')
+    expect(url).toContain('https://api.heigit.org/pelias/v1/search?')
+    expect(url).toContain('text=Rua+Ipiranga+10%2C+Mogi+das+Cruzes%2C+SP')
+    expect(url).toContain('boundary.country=BR')
   })
 
   it('ignores city or neighbourhood centres and failures', async () => {
