@@ -6,7 +6,7 @@ export const CONTACT = {
   /** E.164 without "+", as wa.me expects. */
   whatsappE164: '5511930546322',
   whatsappDisplay: '(11) 93054-6322',
-  email: 'luisa.silva.ramos@gmail.com',
+  email: 'contato.luisasilvaramos@gmail.com',
   instagramHandle: undefined as string | undefined,
 } as const
 

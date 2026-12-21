@@ -13,6 +13,8 @@ export function GET() {
       status: 'ok',
       env: env.APP_ENV,
       commit: env.COMMIT_REF ?? 'local',
+      // Whether the travel fee uses the real road route (never the key itself).
+      routes: env.ROUTES_API_KEY ? 'openrouteservice' : 'estimate',
       time: new Date().toISOString(),
     },
     { headers: { 'Cache-Control': 'no-store' } },
