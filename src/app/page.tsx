@@ -5,6 +5,7 @@ import { SiteFooter, WhatsAppFloat } from '@/components/site/footer'
 import { SiteHeader } from '@/components/site/header'
 import { About, FinalCta, Hero, Process, Services } from '@/components/site/sections'
 import { Testimonials } from '@/components/site/testimonials'
+import { HAS_TESTIMONIALS } from '@/content/site'
 import { env } from '@/env/server'
 import { businessJsonLd, serializeJsonLd } from '@/lib/seo'
 
@@ -30,7 +31,7 @@ export default function HomePage() {
         <About />
         <Services />
         <Process />
-        <Testimonials />
+        {HAS_TESTIMONIALS && <Testimonials />}
         <FinalCta />
         <Contact />
       </main>

@@ -73,11 +73,11 @@ export const ABOUT_PARAGRAPHS = [
   // A second paragraph about her career returns when the Luísa sends the text (removed by Leo).
 ] as const
 
-export const HERO_STATS = [
-  // TODO(Leo): número real de clientes atendidas.
-  { value: '+ de [X]', label: 'clientes atendidas' },
-  { value: 'Suzano', label: 'e Alto Tietê' },
-] as const
+/**
+ * Numbers under the hero. TODO(Leo): add { value: '+ de 200', label: 'clientes atendidas' }
+ * when the Luísa confirms the real count (the placeholder was removed, Dec 2026).
+ */
+export const HERO_STATS = [{ value: 'Suzano', label: 'e Alto Tietê' }] as const
 
 export const PROCESS_STEPS = [
   {
@@ -97,27 +97,15 @@ export const PROCESS_STEPS = [
 
 export type Testimonial = { quote: string; author: string; context: string }
 
-// TODO(Leo): depoimentos reais, com autorização das clientes.
-export const TESTIMONIALS: readonly Testimonial[] = [
-  {
-    quote:
-      '[Depoimento real da cliente: como foi o atendimento no dia do casamento e como ela se sentiu com a make.]',
-    author: '[Nome da cliente]',
-    context: 'Noiva · [mês/ano]',
-  },
-  {
-    quote:
-      '[Depoimento real da cliente: a make da formatura, a duração ao longo da noite e o resultado nas fotos.]',
-    author: '[Nome da cliente]',
-    context: 'Formatura · [mês/ano]',
-  },
-  {
-    quote:
-      '[Depoimento real da cliente: a make para a festa ou evento, o atendimento e o que mais gostou.]',
-    author: '[Nome da cliente]',
-    context: 'Festa · [mês/ano]',
-  },
-]
+/**
+ * Real testimonials, with each client's authorization. While the list is empty,
+ * the section and its menu links are hidden (placeholders removed, Dec 2026).
+ * Example entry: { quote: '…', author: 'Maria S.', context: 'Noiva · março/2026' }
+ */
+export const TESTIMONIALS: readonly Testimonial[] = []
+
+/** Whether the testimonials section (and its menu links) is shown. */
+export const HAS_TESTIMONIALS = TESTIMONIALS.length > 0
 
 /** Event types offered in the contact form (Artística and Aulas removed, Phase 0 P5). */
 export const EVENT_TYPES = ['Maquiagem social', 'Noiva', 'Formatura', 'Evento ou festa'] as const

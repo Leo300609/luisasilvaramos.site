@@ -11,7 +11,6 @@ test.describe('Site público', () => {
       /Conheça a Luísa/i,
       /Uma make para cada momento/i,
       /Do primeiro contato ao resultado/i,
-      /O que dizem as clientes/i,
       /Vamos deixar você inesquecível/i,
       /Vamos conversar/i,
     ])
@@ -63,20 +62,13 @@ test.describe('Site público', () => {
     await expect(page.getByRole('navigation', { name: 'Menu', exact: true })).toBeHidden()
   })
 
-  test('carrossel de depoimentos: setas e indicadores', async ({ page }) => {
-    await page.goto('/#depoimentos')
-    const section = page.locator('#depoimentos')
-    await expect(section.getByText('Noiva · [mês/ano]')).toBeVisible()
-    await section.getByRole('button', { name: 'Próximo depoimento' }).click()
-    await expect(section.getByText('Formatura · [mês/ano]')).toBeVisible()
-    await section.getByRole('button', { name: 'Mostrar depoimento 3' }).click()
-    await expect(section.getByText('Festa · [mês/ano]')).toBeVisible()
-    await expect(section.getByRole('button', { name: 'Mostrar depoimento 3' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    )
-    await section.getByRole('button', { name: 'Próximo depoimento' }).click()
-    await expect(section.getByText('Noiva · [mês/ano]')).toBeVisible()
+  test('sem textos provisórios: [X], depoimentos de exemplo', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('body')).not.toContainText('[X]')
+    await expect(page.locator('body')).not.toContainText('[Depoimento')
+    await expect(page.locator('body')).not.toContainText('[Nome da cliente]')
+    // The section and its menu link come back when real testimonials exist.
+    await expect(page.locator('#depoimentos')).toHaveCount(0)
   })
 
   test('formulário de contato: erros acessíveis e envio pelo WhatsApp', async ({ page }) => {
