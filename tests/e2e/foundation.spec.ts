@@ -68,7 +68,7 @@ test.describe('Fundação', () => {
     const response = await request.get('/api/health')
     expect(response.status()).toBe(200)
     expect(response.headers()['cache-control']).toContain('no-store')
-    expect(await response.json()).toMatchObject({ status: 'ok' })
+    expect(await response.json()).toMatchObject({ status: 'ok', routes: 'estimate' })
   })
 
   test('robots.txt bloqueia indexação antes do go-live', async ({ request }) => {

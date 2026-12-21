@@ -36,7 +36,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
 | `BOOKING_SIGNING_SECRET`                         | Segredo gerado                                                                                     |
 | `AUTH_SECRET`                                    | Outro segredo gerado                                                                               |
 | `CRON_SECRET`                                    | Outro segredo gerado                                                                               |
-| `EMAIL_ADMIN_NOTIFY`                             | `luisa.silva.ramos@gmail.com`                                                                      |
+| `EMAIL_ADMIN_NOTIFY`                             | `contato.luisasilvaramos@gmail.com`                                                                |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | Quando a conta do Resend existir (ADR 0006)                                                        |
 
 > **`ENC_KEYS` não pode ser perdida nem trocada sem rotação:** sem ela, endereços e observações
@@ -67,7 +67,7 @@ npm.cmd run db:seed
 Crie a conta da Luísa (a senha é digitada sem aparecer na tela):
 
 ```powershell
-npm.cmd run admin -- criar --email luisa.silva.ramos@gmail.com --nome "Luísa Silva Ramos"
+npm.cmd run admin -- criar --email contato.luisasilvaramos@gmail.com --nome "Luísa Silva Ramos"
 ```
 
 Repita com o seu e-mail para a conta de emergência (P28). No primeiro acesso a `/admin`, cada pessoa
