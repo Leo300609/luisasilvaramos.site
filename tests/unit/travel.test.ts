@@ -77,13 +77,18 @@ describe('OpenRouteServiceProvider', () => {
         JSON.stringify({ routes: [{ summary: { distance: 13_000, duration: 1_200 } }] }),
       )
     })
-    expect(await provider.route(from, to)).toEqual({ distanceKm: 13, durationMin: 20 })
+    expect(await provider.route(from, to)).toEqual({
+      distanceKm: 13,
+      durationMin: 20,
+      source: 'route',
+    })
     // ORS takes [lng, lat] and the key in the Authorization header.
     expect(JSON.parse(String(sent!.init!.body))).toEqual({
       coordinates: [
         [from.lng, from.lat],
         [to.lng, to.lat],
       ],
+      radiuses: [5000, 5000],
     })
     expect((sent!.init!.headers as Record<string, string>).authorization).toBe('k'.repeat(30))
   })

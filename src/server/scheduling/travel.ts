@@ -3,6 +3,8 @@
  * client's address; the Luísa leaves from her base address and comes back.
  */
 
+import { log } from '../../lib/observability/log'
+
 export type TravelRules = {
   minFeeCents: number
   perKmCents: number
@@ -11,7 +13,12 @@ export type TravelRules = {
   safetyFactor: number
 }
 
-export type Route = { distanceKm: number; durationMin: number }
+export type Route = {
+  distanceKm: number
+  durationMin: number
+  /** Where the numbers came from: a real road route or the offline estimate. */
+  source?: 'route' | 'estimate'
+}
 
 export type TravelQuote =
   | { withinRadius: true; feeCents: number; toMin: number; backMin: number; distanceKm: number }
@@ -74,11 +81,21 @@ export class OpenRouteServiceProvider implements RouteProvider {
               [from.lng, from.lat],
               [to.lng, to.lat],
             ],
+            // CEP coordinates are street/neighbourhood centres, often more than the
+            // default 350 m from a road: let the service snap to one up to 5 km away.
+            radiuses: [5000, 5000],
           }),
           signal: AbortSignal.timeout(5000),
         },
       )
-      if (!response.ok) return this.fallback.route(from, to)
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: { code?: number; message?: string } | string
+        }
+        const code = typeof body.error === 'object' ? body.error?.code : undefined
+        log.warn('routes.fallback', { status: response.status, code })
+        return this.fallback.route(from, to)
+      }
       const data = (await response.json()) as {
         routes?: Array<{ summary?: { distance?: number; duration?: number } }>
       }
@@ -86,10 +103,12 @@ export class OpenRouteServiceProvider implements RouteProvider {
       const meters = Number(summary?.distance)
       const seconds = Number(summary?.duration)
       if (!Number.isFinite(meters) || !Number.isFinite(seconds) || meters < 0 || seconds < 0) {
+        log.warn('routes.fallback', { status: response.status, reason: 'no-route' })
         return this.fallback.route(from, to)
       }
-      return { distanceKm: meters / 1000, durationMin: seconds / 60 }
-    } catch {
+      return { distanceKm: meters / 1000, durationMin: seconds / 60, source: 'route' }
+    } catch (error) {
+      log.warn('routes.fallback', { reason: error instanceof Error ? error.name : 'error' })
       return this.fallback.route(from, to)
     }
   }
@@ -103,7 +122,7 @@ export class OpenRouteServiceProvider implements RouteProvider {
 export class EstimatedRouteProvider implements RouteProvider {
   async route(from: GeoPoint, to: GeoPoint): Promise<Route> {
     const distanceKm = haversineKm(from, to) * 1.35
-    return { distanceKm, durationMin: (distanceKm / 22) * 60 }
+    return { distanceKm, durationMin: (distanceKm / 22) * 60, source: 'estimate' }
   }
 }
 

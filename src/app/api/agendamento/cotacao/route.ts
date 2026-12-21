@@ -43,6 +43,7 @@ export async function POST(request: Request) {
     // "A consultar": the estimate stays on the server (panel only).
     feeCents: result.feeOnRequest ? 0 : result.quote.feeCents,
     feeOnRequest: result.feeOnRequest,
+    routeSource: result.routeSource,
     travelMin: result.quote.toMin,
     distanceKm: result.quote.distanceKm,
   })

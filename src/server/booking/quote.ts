@@ -103,6 +103,8 @@ export type QuoteResult =
       address: AddressLookup
       /** The Luísa quotes the fee by WhatsApp: show "a consultar", not the estimate. */
       feeOnRequest: boolean
+      /** Real road route or the offline estimate (for checking the routing setup). */
+      routeSource: 'route' | 'estimate'
     }
   | {
       ok: false
@@ -179,6 +181,7 @@ export async function quoteForAddress(
     token: signQuote(quote, deps.secret),
     address,
     feeOnRequest: config.travelFeeOnRequest,
+    routeSource: route.source ?? 'estimate',
   }
 }
 
