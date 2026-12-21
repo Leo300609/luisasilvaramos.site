@@ -235,7 +235,7 @@ export async function saveBaseAddress(
 ): Promise<
   { ok: true; address: string } | { ok: false; reason: 'cep-not-found' | 'no-coordinates' }
 > {
-  const found = await deps.lookup(input.cep)
+  const found = await deps.lookup(input.cep, input.number)
   if (!found) return { ok: false, reason: 'cep-not-found' }
   if (!found.location) return { ok: false, reason: 'no-coordinates' }
   const address = `${found.street}, ${input.number.trim() || 's/n'} · ${found.neighborhood} · ${found.city}/${found.state}`

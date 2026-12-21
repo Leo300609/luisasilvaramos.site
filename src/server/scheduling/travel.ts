@@ -68,7 +68,8 @@ export class OpenRouteServiceProvider implements RouteProvider {
   async route(from: GeoPoint, to: GeoPoint): Promise<Route> {
     try {
       const response = await this.fetcher(
-        'https://api.openrouteservice.org/v2/directions/driving-car',
+        // api.openrouteservice.org answers 410 since 2026-11-24; same keys work here.
+        'https://api.heigit.org/openrouteservice/v2/directions/driving-car',
         {
           method: 'POST',
           headers: {
@@ -111,6 +112,55 @@ export class OpenRouteServiceProvider implements RouteProvider {
       log.warn('routes.fallback', { reason: error instanceof Error ? error.name : 'error' })
       return this.fallback.route(from, to)
     }
+  }
+}
+
+/**
+ * Street-level geocoding (Pelias via HeiGIT/openrouteservice, same key). CEP
+ * coordinates are often the centre of the neighbourhood or even the city, so the
+ * street and number give a much better point. Returns null when unsure.
+ */
+export async function geocodeAddress(
+  apiKey: string,
+  address: { street: string; number: string; city: string; state: string },
+  fetcher: Fetcher = fetch,
+): Promise<GeoPoint | null> {
+  if (!address.street || !address.city) return null
+  const params = new URLSearchParams({
+    address: `${address.street} ${address.number}`.trim(),
+    locality: address.city,
+    region: address.state,
+    country: 'BRA',
+    size: '1',
+  })
+  try {
+    const response = await fetcher(
+      `https://api.heigit.org/pelias/v1/search/structured?${params.toString()}`,
+      {
+        headers: { authorization: apiKey, accept: 'application/json' },
+        signal: AbortSignal.timeout(4000),
+      },
+    )
+    if (!response.ok) {
+      log.warn('geocode.fallback', { status: response.status })
+      return null
+    }
+    const data = (await response.json()) as {
+      features?: Array<{
+        geometry?: { coordinates?: [number, number] }
+        properties?: { layer?: string }
+      }>
+    }
+    const feature = data.features?.[0]
+    // Only street-level answers: a city or neighbourhood centre is no better than the CEP.
+    if (!feature || !['address', 'street', 'venue'].includes(feature.properties?.layer ?? '')) {
+      return null
+    }
+    const [lng, lat] = feature.geometry?.coordinates ?? []
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat: lat!, lng: lng! } : null
+  } catch (error) {
+    log.warn('geocode.fallback', { reason: error instanceof Error ? error.name : 'error' })
+    return null
   }
 }
 

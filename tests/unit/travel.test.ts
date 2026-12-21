@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   EstimatedRouteProvider,
+  geocodeAddress,
   haversineKm,
   OpenRouteServiceProvider,
   quoteTravel,
@@ -112,5 +113,51 @@ describe('OpenRouteServiceProvider', () => {
       { minFeeCents: 1500, perKmCents: 250, maxRadiusKm: 40, safetyFactor: 1.3 },
     )
     expect(q).toMatchObject({ withinRadius: true, feeCents: 6500 })
+  })
+})
+
+describe('ORS host and street-level geocoding', () => {
+  const key = 'k'.repeat(30)
+
+  it('calls the current HeiGIT host (the old one answers 410)', async () => {
+    let url = ''
+    const provider = new OpenRouteServiceProvider(
+      key,
+      { route: async () => ({ distanceKm: 1, durationMin: 1 }) },
+      async (u) => {
+        url = u
+        return new Response(JSON.stringify({ routes: [{ summary: { distance: 1, duration: 1 } }] }))
+      },
+    )
+    await provider.route({ lat: 0, lng: 0 }, { lat: 1, lng: 1 })
+    expect(url).toBe('https://api.heigit.org/openrouteservice/v2/directions/driving-car')
+  })
+
+  const address = { street: 'Rua Ipiranga', number: '10', city: 'Mogi das Cruzes', state: 'SP' }
+  const answer =
+    (layer: string, coordinates = [-46.19, -23.52]) =>
+    async () =>
+      new Response(
+        JSON.stringify({ features: [{ geometry: { coordinates }, properties: { layer } }] }),
+      )
+
+  it('returns the street-level point ([lng, lat] → {lat, lng})', async () => {
+    let url = ''
+    const point = await geocodeAddress(key, address, async (u, init) => {
+      url = u
+      expect((init!.headers as Record<string, string>).authorization).toBe(key)
+      return answer('address')()
+    })
+    expect(point).toEqual({ lat: -23.52, lng: -46.19 })
+    expect(url).toContain('https://api.heigit.org/pelias/v1/search/structured?')
+    expect(url).toContain('locality=Mogi+das+Cruzes')
+  })
+
+  it('ignores city or neighbourhood centres and failures', async () => {
+    expect(await geocodeAddress(key, address, answer('locality'))).toBeNull()
+    expect(
+      await geocodeAddress(key, address, async () => new Response('{}', { status: 401 })),
+    ).toBeNull()
+    expect(await geocodeAddress(key, { ...address, street: '' }, answer('address'))).toBeNull()
   })
 })

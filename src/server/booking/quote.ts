@@ -111,7 +111,8 @@ export type QuoteResult =
       reason: 'cep-not-found' | 'no-coordinates' | 'out-of-radius' | 'base-not-configured'
     }
 
-export type CepLookup = (cep: string) => Promise<AddressLookup | null>
+/** CEP → address; with the house number, implementations may refine the point. */
+export type CepLookup = (cep: string, number?: string) => Promise<AddressLookup | null>
 
 /**
  * Deterministic lookup for automated tests and local development only
@@ -149,7 +150,7 @@ export async function quoteForAddress(
   if (!base) return { ok: false, reason: 'base-not-configured' }
 
   const address = deps.lookup
-    ? await deps.lookup(input.cep)
+    ? await deps.lookup(input.cep, input.number)
     : await lookupCep(input.cep, deps.fetcher)
   if (!address) return { ok: false, reason: 'cep-not-found' }
   if (!address.location) return { ok: false, reason: 'no-coordinates' }
