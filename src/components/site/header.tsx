@@ -3,12 +3,14 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
+import { HAS_TESTIMONIALS } from '@/content/site'
+
 import { LsrMonogram } from './monograms'
 
 const NAV = [
   { href: '/#sobre', label: 'Sobre' },
   { href: '/#servicos', label: 'Serviços' },
-  { href: '/#depoimentos', label: 'Depoimentos' },
+  ...(HAS_TESTIMONIALS ? [{ href: '/#depoimentos', label: 'Depoimentos' }] : []),
   { href: '/#contato', label: 'Contato' },
 ] as const
 

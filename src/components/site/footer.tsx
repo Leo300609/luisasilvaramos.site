@@ -1,4 +1,4 @@
-import { SERVICE_AREA, TAGLINE } from '@/content/site'
+import { HAS_TESTIMONIALS, SERVICE_AREA, TAGLINE } from '@/content/site'
 import { CONTACT, DEFAULT_WHATSAPP_MESSAGE, instagramUrl, whatsappLink } from '@/lib/contact'
 
 import { Instagram, Mail, WhatsApp } from './icons'
@@ -7,7 +7,7 @@ import { LacMonogram, LsrLogo } from './monograms'
 const NAV = [
   { href: '/#sobre', label: 'Sobre' },
   { href: '/#servicos', label: 'Serviços' },
-  { href: '/#depoimentos', label: 'Depoimentos' },
+  ...(HAS_TESTIMONIALS ? [{ href: '/#depoimentos', label: 'Depoimentos' }] : []),
   { href: '/#contato', label: 'Contato' },
   { href: '/agendar/minha-agenda', label: 'Meu agendamento' },
 ] as const
